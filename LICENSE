@@ -1,0 +1,40 @@
+Heliotherm Web nachrüsten – Lizenzbedingungen (Freeware)
+========================================================
+
+Copyright (c) 2023-2027 reibbi (github.com/reibbi). Alle Rechte vorbehalten.
+
+1. Gegenstand
+   Diese Bedingungen gelten für die Weboberfläche und Steuerung für ältere Heliotherm-Wärmepumpen in diesem
+   Repository, samt Docker-Image und Anleitung. Mit der Nutzung werden sie angenommen.
+
+2. Erlaubt
+   a) Die Software kostenlos zu nutzen, privat und im Betrieb, auf beliebig vielen eigenen oder betreuten Anlagen.
+   b) Sie für den eigenen Gebrauch anzupassen.
+   c) Sie für andere zu installieren. Die Arbeitszeit dafür darf verrechnet werden, die Software selbst nicht.
+   d) Auf dieses Repository zu verweisen.
+
+3. Nicht erlaubt ohne schriftliche Zustimmung
+   a) Die Software zu verkaufen, zu vermieten oder als Teil eines kostenpflichtigen Produkts anzubieten.
+   b) Sie an anderer Stelle zu veröffentlichen oder weiterzugeben, auch nicht in geänderter Form. Davon ausgenommen
+      ist, was die Nutzungsbedingungen von GitHub innerhalb von GitHub erlauben.
+   c) Urheber- und Lizenzhinweise zu entfernen.
+
+4. Keine Ansprüche
+   Es besteht kein Anspruch auf Updates, Fehlerbehebung oder Hilfe.
+
+5. Keine Gewähr, Haftung
+   Die Software greift in die Regelung einer Heizung ein. Sie wurde nur an einer einzigen Anlage getestet und wird
+   ohne jede Gewähr bereitgestellt. Die Verwendung erfolgt auf eigene Verantwortung. Soweit gesetzlich zulässig,
+   ist die Haftung für Schäden ausgeschlossen, auch für Schäden an Wärmepumpe und Gebäude oder durch Ausfall der
+   Heizung. Die Haftung für Vorsatz, grobe Fahrlässigkeit und Personenschäden bleibt davon unberührt.
+
+6. Marken
+   Dies ist ein privates Projekt und kein Produkt von Heliotherm. Heliotherm, Loxone und Shelly sind Marken der
+   jeweiligen Inhaber und werden nur zur Beschreibung genannt.
+
+7. Künftige Versionen
+   Für künftige Versionen können andere Bedingungen gelten. Für eine bereits bezogene Version gelten weiter die
+   Bedingungen, die ihr beiliegen.
+
+8. Recht
+   Es gilt österreichisches Recht. Zwingende Rechte von Verbrauchern bleiben unberührt.
