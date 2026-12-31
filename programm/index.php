@@ -1,55 +1,205 @@
+<?php
+/*
+    History:
+    31122026    claude: Heizkurve ist gesperrt, bis die Frage Kurve bearbeiten bejaht wird (cld0022)
+    31122026    claude: Startseite meldet, ob die Pumpe die gesendeten Werte uebernommen hat, statt nur "gesendet" (cld0021)
+    31122026    claude: Seite COP im Querformat gleich aufgeteilt wie Start und Heizkurve (cld0020)
+    31122026    claude: Uhrzeiten der Zeitfenster mittig (cld0019)
+    31122026    claude: Seite Zeiten im Querformat mit mehr Abstand und Tasten wie auf der Startseite, je nach freiem Platz (cld0018)
+    31122026    claude: Startseite im Querformat gleich aufgeteilt wie die Heizkurve (cld0017)
+    31122026    claude: Heizkurve im Querformat schmaeler, dafuer mehr Platz fuer die Regler (cld0016)
+    31122026    claude: COP als vierter Hauptwert auf der Startseite, Hauptwerte zwei mal zwei (cld0015)
+    31122026    claude: Einheitliches Aussehen: eine Flaeche mit feinen Linien statt vieler Kaesten, Zahlen ueberall mit Komma (cld0014)
+    31122026    claude: Am Handy als App installierbar (cld0013)
+    31122026    claude: Querformat am Handy: Navigation links, Inhalte nebeneinander, ohne Scrollen (cld0012)
+    31122026    claude: Neue Seite COP mit Linie ueber den Tag, Tages- und Monatswerten (cld0011)
+    31122026    claude: Neue Seite Zeiten mit Absenktemperatur, Aufheiztemperatur und den Zeitprogrammen der Pumpe (cld0010)
+    31122026    claude: Neues Design, Tasten der Startseite passen jetzt auch am Handy ganz hinein (cld0009)
+    31122026    claude: Punkte der Heizkurve im Diagramm mit dem Finger ziehen, Minusgrade stehen links (cld0008)
+    31122026    claude: Mehrere Heizkurven mit Namen speichern, laden und loeschen (cld0007)
+    31122026    claude: Heizkurve einstellen mit Raum-Versatz, drei Punkten und Standard zum Zurueckkehren (cld0006)
+    31122026    claude: Drei Seiten zum Wischen statt Aufklapp-Bereich: Start, Heizkurve, Werte (cld0005)
+    31122026    claude: Diagramm der Heizkurve mit Knick bei 0 °C, Beschriftung mit den Aussentemperaturen laut Anleitung (cld0004)
+    31122026    claude: Viele weitere Werte der Pumpe werden angezeigt, nur lesend (cld0003)
+    31122026    claude: Eingabefelder und Tasten + / - halten die erlaubten Grenzwerte ein (cld0002)
+    31122026    claude: Neue Kachel Stoerung, wird bei einer Stoerung rot (cld0001)
+*/
+
+// START Weitere Werte (nur Anzeige) //cld0003
+// Aufbau: Gruppe => [Name bei der Pumpe, Beschriftung, Einheit]
+// Einheit "an" zeigt AN/AUS statt 1/0
+$detail_gruppen =
+[
+    'Heizkreis und Heizkurve' =>
+    [
+        ['HKR_Sollwert', 'Rücklauf Soll jetzt', '°C'],
+        ['HKR RLT Soll_oHG (Heizkurve)', 'Rücklauf Soll bei +18 °C', '°C'], //cld0004
+        ['HKR RLT Soll_0 (Heizkurve)', 'Rücklauf Soll bei 0 °C', '°C'], //cld0004
+        ['HKR RLT Soll_uHG (Heizkurve)', 'Rücklauf Soll bei -15 °C', '°C'], //cld0004
+        ['Temp. Aussen verzoegert', 'Außen verzögert', '°C'],
+        ['HKR Soll_RaumVerst', 'Raumverstärkung', ''],
+        ['HKR RLT_min', 'Rücklauf Minimum', '°C'],
+        ['HKR RLT_max', 'Rücklauf Maximum', '°C'],
+        ['HKR Soll_Hys_oHG', 'Hysterese warm', 'K'],
+        ['HKR Soll_Hys_uHG', 'Hysterese kalt', 'K'],
+        ['HKR AT_Hysterese', 'Hysterese Außen', 'K'],
+        ['HKR Party RLT min.', 'Party Rücklauf min.', '°C'],
+        ['HKP_Modus', 'Heizpumpe Modus', ''],
+    ],
+    'Warmwasser' =>
+    [
+        ['WW Hysterese Normaltemp.', 'Hysterese Max', 'K'],
+        ['WW Hysterese Minimaltemp.', 'Hysterese Min', 'K'],
+        ['Zirkulationspumpe WW', 'Zirkulationspumpe', 'an'],
+        ['WW Zirk.Pumpe Sperrzeit (Sec)', 'Zirkulation Sperrzeit', 's'],
+        ['WW Zirk.Pumpe Nachl.Zeit (Sec)', 'Zirkulation Nachlauf', 's'],
+        ['Frischwasserpumpe', 'Frischwasserpumpe', '%'],
+        ['Temp. Frischwasser_Istwert', 'Frischwasser', '°C'],
+        ['FWS Zieltemp', 'Frischwasser Ziel', '°C'],
+    ],
+    'Temperaturen' =>
+    [
+        ['VL_RL_Temp.diff.', 'Differenz Vorlauf / Rücklauf', 'K'],
+        ['Temp. Heissgas', 'Heißgas', '°C'],
+        ['Heissgassollwert', 'Heißgas Soll', '°C'],
+        ['Temp. KM_Unterkuehlung', 'Unterkühlung', '°C'],
+        ['Temp. Sauggas', 'Sauggas', '°C'],
+        ['Temp. Verdampfung', 'Verdampfung', '°C'],
+        ['Temp. Kondensation', 'Kondensation', '°C'],
+        ['Temp. EQ_Eintritt', 'Energiequelle Eintritt', '°C'],
+        ['Temp. EQ_Austritt', 'Energiequelle Austritt', '°C'],
+        ['Temp. Pufferspeicher', 'Pufferspeicher', '°C'],
+        ['Temp. Raumfuehler1', 'Raumfühler 1', '°C'],
+        ['Temp. Raumfuehler2', 'Raumfühler 2', '°C'],
+        ['Temp. Raumfuehler3', 'Raumfühler 3', '°C'],
+        ['Temp. Raumfuehler4', 'Raumfühler 4', '°C'],
+    ],
+    'Verdichter und Kältekreis' =>
+    [
+        ['Verdichter', 'Verdichter', 'an'],
+        ['Verdichteranforderung', 'Anforderung', ''],
+        ['Verdichter laeuft seit', 'Läuft seit', 's'],
+        ['Verdichter Einschaltverz.(sec)', 'Einschaltverzögerung', 's'],
+        ['Niederdruck (bar)', 'Niederdruck', 'bar'],
+        ['Hochdruck (bar)', 'Hochdruck', 'bar'],
+        ['Druckdifferenz HD_ND', 'Druckdifferenz', 'bar'],
+        ['Expansionsventil', 'Expansionsventil', '%'],
+        ['Anforderung 2.Stufe', 'Anforderung 2. Stufe', ''],
+        ['Vierwegeventil Luft', 'Vierwegeventil', 'an'],
+        ['Carterheizung', 'Carterheizung', 'an'],
+        ['EQ Pumpe (Ventilator)', 'Quellenpumpe / Ventilator', 'an'],
+    ],
+    'Kontakte (1 / 0 wie an der Pumpe)' =>
+    [
+        ['Hauptschalter', 'Hauptschalter', ''],
+        ['EVU_Sperre', 'EVU-Sperre', ''],
+        ['Hochdruckschalter', 'Hochdruckschalter', ''],
+        ['EQ Motorschutz', 'Motorschutz Quelle', ''],
+        ['EQ Druckwaechter', 'Druckwächter Quelle', ''],
+        ['Externe Anforderung', 'Externe Anforderung', ''],
+        ['Externe Pumpe', 'Externe Pumpe', ''],
+        ['Pufferladepumpe', 'Pufferladepumpe', ''],
+    ],
+    'Betriebsstunden und Schaltungen' =>
+    [
+        ['BSZ Verdichter Betriebsst. HKR', 'Verdichter Heizung', 'h'],
+        ['BSZ Verdichter Betriebsst. WW', 'Verdichter Warmwasser', 'h'],
+        ['BSZ Verdichter Schaltungen', 'Verdichter Schaltungen', ''],
+        ['BSZ Verdichter akt. Laufzeit', 'Verdichter aktuelle Laufzeit', ''],
+        ['BSZ HKP Betriebsstunden', 'Heizpumpe', 'h'],
+        ['BSZ HKP Schaltung', 'Heizpumpe Schaltungen', ''],
+        ['BSZ WWV Betriebsstunden', 'Warmwasservorrang', 'h'],
+        ['BSZ WWV Schaltungen', 'Warmwasservorrang Schaltungen', ''],
+        ['BSZ EQ Betriebsstunden', 'Energiequelle', 'h'],
+        ['BSZ EQ Schaltungen', 'Energiequelle Schaltungen', ''],
+        ['BSZ Abtau Betriebsstunden', 'Abtauung', 'h'],
+        ['BSZ Abtau Schaltungen', 'Abtauungen', ''],
+    ],
+    'Energie' =>
+    [
+        ['WMZ_Heizung (kWh)', 'Wärme Heizung', 'kWh'],
+        ['Stromz_Heizung (kWh)', 'Strom Heizung', 'kWh'],
+        ['WMZ_Brauchwasser (kWh)', 'Wärme Warmwasser', 'kWh'],
+        ['Stromz_Brauchwasser (kWh)', 'Strom Warmwasser', 'kWh'],
+    ],
+    'Grenzwerte und Kühlen' =>
+    [
+        ['HD Transm. Grenzwert', 'Hochdruck Grenze', 'bar'],
+        ['ND Transm. Grenzwert', 'Niederdruck Grenze', 'bar'],
+        ['HG Begrenzung Grenzwert', 'Heißgas Grenze', '°C'],
+        ['KondTemp Grenzwert (C)', 'Kondensation Grenze', '°C'],
+        ['Sauggas Grenzwert', 'Sauggas Grenze', '°C'],
+        ['EQ Diff. Maximaltemp. (K)', 'Quelle max. Differenz', 'K'],
+        ['EQ Aus. Minimaltemp. (K)', 'Quelle Austritt min.', '°C'],
+        ['Abtaufreigabetemp. Verdampfung', 'Abtaufreigabe', '°C'],
+        ['Abtauzeit maximal', 'Abtauzeit max.', 's'],
+        ['Kuehlen', 'Kühlen', ''],
+        ['Kuehlgrenze', 'Kühlgrenze', '°C'],
+        ['Kuehlen RLT min.', 'Kühlen Rücklauf min.', '°C'],
+    ],
+];
+// ENDE Weitere Werte //cld0003
+?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=0.8, minimum-scale=0.5, user-scalable=yes">
     <title>Heliotherm Control</title>
+    <!-- START Als App installieren --> <!-- cld0013 -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="symbole/app-192.png">
+    <link rel="apple-touch-icon" href="symbole/app-192.png">
+    <meta name="theme-color" content="#0b1220">
+    <!-- ENDE Als App installieren --> <!-- cld0013 -->
     <style>
+        /* START Grunddesign */ /* cld0009 */
         :root 
         { 
-            --bg: #0f172a; --card: #1e293b; --primary: #38bdf8; --text: #f1f5f9; --ok: #22c55e; 
+            --bg: #0b1220;
+            --card: #141d2e;
+            --feld: #1e2a40;
+            --linie: #2a3852;
+            --primary: #38bdf8;
+            --text: #eef2f8;
+            --leise: #9aa8bf;
+            --ok: #22c55e;
+            --fehler: #dc2626; 
         }
         body 
         { 
-            font-family: sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
             max-width: 1100px;
             margin: auto;
-            overflow-x: hidden; 
+            padding: 10px;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
             transition: padding 1s ease-in-out;
         }
         h2, h3 
         { 
-            color: var(--primary);
-            margin: 0px 0 5px 0;
-            font-size: 1.2em;
-            display: flex;
-            align-items: center;
-            gap: 8px; 
-        }
-        .icon-gray 
-        { 
-            filter: grayscale(1);
-            opacity: 0.8; 
+            margin: 0 0 10px 0;
+            font-size: 1.05em;
+            font-weight: 600; 
         }
         .main-layout 
         { 
             display: flex;
-            gap: 20px;
+            gap: 12px;
             align-items: flex-start;
-            margin-top: 10px;
-            transition: transform 1s ease-in-out; 
-            will-change: transform;
         }
-        
         .column-left, .column-right 
         { 
+            box-sizing: border-box;
             background: var(--card);
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid #334155; 
+            padding: 16px;
+            border-radius: 18px; 
         }
         .column-left 
         { 
@@ -59,146 +209,691 @@
         { 
             flex: 0.8;
             position: sticky;
-            top: 10px;
+            top: 0;
         }
-        .grid 
+        .einheit 
+        { 
+            font-size: 0.55em;
+            font-style: normal;
+            font-weight: 400;
+            color: var(--leise); 
+        }
+        /* START Grosse Zahlen */
+        .haupt-werte 
+        { 
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* cld0015 */
+        }
+        .haupt-wert /* cld0014 */
+        { 
+            padding: 10px 6px 16px 6px;
+            border-bottom: 1px solid var(--linie);
+            text-align: center;
+            font-size: 1.9em;
+            white-space: nowrap; 
+        }
+        .haupt-wert span 
+        { 
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.45em;
+            color: var(--leise); 
+        }
+        .haupt-wert b 
+        { 
+            font-weight: 600; 
+        }
+        /* ENDE Grosse Zahlen */
+        /* START Zeilen: links Name, rechts Wert */
+        .zeile, .werte-gruppe .card 
+        { 
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            padding: 11px 2px;
+            border-bottom: 1px solid var(--linie); 
+        }
+        .zeile span, .werte-gruppe .card span 
+        { 
+            flex: 1;
+            font-size: 0.9em;
+            color: var(--leise); 
+        }
+        .zeile small 
+        { 
+            display: block;
+            font-size: 0.8em; 
+        }
+        .zeile b, .werte-gruppe .card b 
+        { 
+            font-weight: 600; 
+        }
+        /* ENDE Zeilen */
+        /* START Zustand: AN, AUS, Stoerung */
+        .zustaende 
         { 
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 8px;
-            margin-bottom: 15px; 
+            margin-top: 14px; 
         }
-        .card 
+        .zustand 
         { 
-            background: #334155;
-            padding: 10px;
-            border-radius: 8px;
-            border-left: 3px solid var(--primary);
             text-align: center; 
         }
-        .card span 
+        .zustand span 
         { 
             display: block;
-            font-size: 0.7em;
-            color: #94a3b8;
-            margin-bottom: 3px; 
-        }
-        .card b 
-        { 
-            font-size: 1em; 
-        }
-        .card-wide 
-        { 
-            grid-column: span 2; 
+            margin-bottom: 5px;
+            font-size: 0.75em;
+            color: var(--leise); 
         }
         .status-pill 
         { 
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 4px;
+            padding: 6px 2px;
+            border-radius: 99px;
             font-size: 0.75em;
-            background: #1e293b;
-            border: 1px solid #475569; 
+            font-weight: 600;
+            background: var(--feld);
+            color: var(--leise); 
         }
         .active 
         { 
-            background: var(--ok) !important;
-            color: white;
-            border-color: var(--ok); 
+            background: var(--ok);
+            color: #052e13; 
         }
+        /* ENDE Zustand */
+        /* START Kachel Stoerung */ /* cld0001 */
         .stoerung 
         { 
-            background: #dc2626 !important;
-            color: white;
-            border-color: #dc2626; 
+            background: var(--fehler);
+            color: white; 
         }
+        /* ENDE Kachel Stoerung */ /* cld0001 */
         .control-group 
         { 
-            margin-bottom: 12px;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 8px; 
+            margin-bottom: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--linie); 
         }
         label 
         { 
             display: block;
-            font-size: 0.8em;
-            color: #94a3b8;
-            margin-bottom: 4px; 
+            margin-bottom: 6px;
+            font-size: 0.9em;
+            color: var(--leise); 
         }
-        input, select, button 
+        input, button 
         { 
+            box-sizing: border-box;
             width: 100%;
-            padding: 5px;
-            background: #0f172a;
-            color: white;
-            border: 1px solid #475569;
-            border-radius: 6px;
-            font-size: 0.95em;
-            box-sizing: border-box; 
+            min-height: 44px;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1em;
+            background: var(--feld);
+            color: var(--text); 
         }
-        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
-        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        /* START Zahlenfelder: Pfeile des Browsers ausblenden, es gibt eigene Tasten */ /* cld0002 */
+        input[type=number] 
+        { 
+            -moz-appearance: textfield;
+            appearance: textfield; 
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button 
+        { 
+            -webkit-appearance: none;
+            margin: 0; 
+        }
+        /* ENDE Zahlenfelder */ /* cld0002 */
         button 
         { 
+            font-weight: 600;
+            cursor: pointer;
+            touch-action: manipulation; 
+        }
+        button:active 
+        { 
+            filter: brightness(1.25); 
+        }
+        .btn-senden 
+        { 
+            min-height: 48px;
             background: var(--primary);
-            color: #0f172a;
-            border: none;
-            font-weight: bold;
-            margin-top: 5px;
-            cursor: pointer; 
+            color: #06202e;
+            font-size: 1.1em; 
         }
         #modusText 
         {
-            color: #94a3b8; /* Startfarbe Grau */
-            font-weight: bold;
-            transition: color 0.2s ease-in-out;
+            background: transparent;
+            color: var(--leise); /* Startfarbe Grau */
+            font-weight: 600;
             text-align: center;
+            transition: color 0.2s ease-in-out;
+        }
+        .befehl-zeile 
+        { 
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px; 
+        }
+        .befehl-zeile label 
+        { 
+            flex: 1;
+            margin: 0; 
+        }
+        .befehl-zeile .stepper 
+        { 
+            width: 210px; 
+        }
+        .befehl-zeile .regler-wert /* cld0010 */
+        { 
+            flex: 1;
+            text-align: center; 
+        }
+        .befehl-zeile input 
+        { 
+            background: transparent;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 600; 
         }
         .stepper 
         { 
             display: flex;
             gap: 4px;
-            align-items: center;
-            justify-content: center; 
+            align-items: center; 
         }
         .btn-step 
         { 
-            width: 60px;
-            height: 38px;
-            background: #334155;
-            color: white;
-            font-size: 1em;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid #475569;
-            cursor: pointer; 
+            flex: none;
+            width: 56px;
+            padding: 0;
+            font-size: 1.4em; 
         }
-        details 
+        /* ENDE Grunddesign */ /* cld0009 */
+        /* START Weitere Werte */ /* cld0003 */
+        .werte-gruppe 
         { 
             background: var(--card);
-            border-radius: 8px;
-            padding: 10px; margin-bottom: 5px;
-            border: 1px solid #334155;
-            font-size: 0.9em; 
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 12px; 
         }
-        summary 
+        .werte-gruppe .grid 
         { 
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            column-gap: 30px; 
+        }
+        .detail-info 
+        { 
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: var(--leise); 
+        }
+        .werte-gruppe .nicht-belegt 
+        { 
+            display: none; 
+        }
+        /* ENDE Weitere Werte */ /* cld0003 */
+
+        /* START Drei Seiten zum Wischen */ /* cld0005 */
+        .rahmen 
+        { 
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: transform 1s ease-in-out;
+            will-change: transform; 
+        }
+        .seiten-nav 
+        { 
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--card);
+            border-radius: 16px; 
+        }
+        .seiten-nav button 
+        { 
+            padding: 5px 2px; /* cld0011 */
+            font-size: 0.95em; /* cld0011 */
+            background: transparent;
+            color: var(--leise); 
+        }
+        .seiten-nav button.aktiv 
+        { 
+            background: var(--feld);
+            color: var(--primary); 
+        }
+        .seiten 
+        { 
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none; 
+        }
+        .seiten::-webkit-scrollbar 
+        { 
+            display: none; 
+        }
+        .seite 
+        { 
+            flex: 0 0 100%;
+            box-sizing: border-box;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            scroll-snap-align: start;
+            scroll-snap-stop: always; 
+        }
+        /* ENDE Drei Seiten zum Wischen */ /* cld0005 */
+        /* START Diagramm Heizkurve */ /* cld0004 */
+        #heizkurve-bild 
+        { 
+            display: block;
+            width: 100%; 
+        }
+        .kurve-gitter 
+        { 
+            stroke: var(--linie);
+            stroke-width: 1; 
+        }
+        .kurve-text 
+        { 
+            fill: var(--leise);
+            font-size: 11px; 
+        }
+        .kurve-wert 
+        { 
+            fill: #f1f5f9;
+            font-size: 14px;
             font-weight: bold;
-            color: var(--primary);
+            paint-order: stroke;
+            stroke: var(--card);
+            stroke-width: 4; 
+        }
+        .kurve-flaeche 
+        { 
+            fill: #38bdf8;
+            fill-opacity: 0.12; 
+        }
+        .kurve-linie 
+        { 
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 3;
+            stroke-linejoin: round;
+            stroke-linecap: round; 
+        }
+        .kurve-standard 
+        { 
+            fill: none;
+            stroke: #94a3b8;
+            stroke-width: 1.5;
+            stroke-dasharray: 6 4; 
+        }
+        .kurve-punkt 
+        { 
+            fill: #38bdf8;
+            stroke: var(--card);
+            stroke-width: 2; 
+        }
+        /* START Punkte ziehen */ /* cld0008 */
+        .kurve-rahmen 
+        { 
+            position: relative;
+            max-width: 640px;
+            margin: 8px auto 0 auto; 
+        }
+        .kurve-griff 
+        { 
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            transform: translate(-50%, -50%);
             cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none; 
+        }
+        .kurve-punkt-aktiv 
+        { 
+            fill: white; 
+        }
+        /* ENDE Punkte ziehen */ /* cld0008 */
+        /* START Kurve erst nach Rueckfrage bearbeiten */ /* cld0022 */
+        .kurve-frei .kurve-griff 
+        { 
+            cursor: ns-resize;
+            touch-action: none; /* nur auf den Punkten, sonst ginge das Wischen nicht mehr */
+        }
+        .kurve-frage 
+        { 
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 12px 12px 18px;
+            border: 1px solid var(--linie);
+            border-radius: 18px;
+            background: var(--card);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            font-weight: 600;
+            white-space: nowrap; 
+        }
+        .kurve-frage[hidden] 
+        { 
+            display: none; 
+        }
+        .kurve-frage button 
+        { 
+            min-height: 48px;
+            padding: 0 22px; 
+        }
+        .kurve-frage .btn-senden 
+        { 
+            width: auto;
+            margin: 0; 
+        }
+        /* ENDE Kurve erst nach Rueckfrage bearbeiten */ /* cld0022 */
+        .kurve-zeiger 
+        { 
+            stroke: #94a3b8;
+            stroke-width: 1; 
+        }
+        .kurve-legende 
+        { 
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 18px;
+            margin-top: 8px;
+            font-size: 0.8em;
+            color: var(--leise); 
+        }
+        .kurve-legende i 
+        { 
+            display: inline-block;
+            width: 20px;
+            margin-right: 6px;
+            vertical-align: middle;
+            border-top: 3px solid #38bdf8; 
+        }
+        .kurve-legende .legende-standard 
+        { 
+            border-top: 2px dashed #94a3b8; 
+        }
+        /* ENDE Diagramm Heizkurve */ /* cld0004 */
+
+        /* START Heizkurve einstellen */ /* cld0006 */
+        .regler-zeile 
+        { 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px; 
+        }
+        .regler-wert 
+        { 
+            font-size: 1.5em;
+            font-weight: bold; 
+        }
+        .regler-punkte 
+        { 
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px; 
+        }
+        .regler-punkt 
+        { 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px; 
+        }
+        .regler-punkt .btn-step 
+        { 
+            width: 100%; 
+        }
+        .regler-punkt span 
+        { 
+            font-size: 0.85em;
+            color: var(--leise); 
+        }
+        .kurve-tasten 
+        { 
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px; 
+        }
+        .kurve-tasten button 
+        { 
+            font-size: 0.85em; 
+        }
+        button:disabled 
+        { 
+            opacity: 0.4;
+            cursor: default; 
+        }
+        /* ENDE Heizkurve einstellen */ /* cld0006 */
+
+        /* START Gespeicherte Einstellungen */ /* cld0007 */
+        .einstellungen 
+        { 
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--linie); 
+        }
+        #einstellungen-liste 
+        { 
+            margin-bottom: 14px; 
+        }
+        .einstellung 
+        { 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--linie); 
+        }
+        .einstellung-text 
+        { 
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere; 
+        }
+        .einstellung-text small 
+        { 
+            display: block;
+            color: var(--leise); 
+        }
+        .einstellung button 
+        { 
+            width: auto;
+            font-size: 0.85em; 
+        }
+        button.sicher 
+        { 
+            background: var(--fehler); 
+        }
+        .einstellung-neu 
+        { 
+            display: flex;
+            gap: 8px;
+            margin-top: 10px; 
+        }
+        .einstellung-neu input 
+        { 
+            flex: 1;
+            min-width: 0; 
+        }
+        .einstellung-neu button 
+        { 
+            width: auto; 
+        }
+        /* ENDE Gespeicherte Einstellungen */ /* cld0007 */
+
+        /* START Seite Zeiten */ /* cld0010 */
+        .auswahl 
+        { 
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px; 
+        }
+        .auswahl button 
+        { 
+            padding: 5px 2px;
+            font-size: 0.85em;
+            color: var(--leise); 
+        }
+        .auswahl button.aktiv 
+        { 
+            background: var(--primary);
+            color: #06202e; 
+        }
+        .zeit-gruppe 
+        { 
+            padding: 10px 0;
+            cursor: pointer; 
+        }
+        .zeit-kopf 
+        { 
             display: flex;
             justify-content: space-between;
-            list-style: none; 
+            gap: 10px;
+            margin-bottom: 6px;
+            font-size: 0.9em; 
         }
-        summary::after 
+        .zeit-kopf span 
         { 
-            content: '▼'; font-size: 0.8em; 
+            color: var(--leise);
+            text-align: right; 
         }
-        details[open] summary::after 
+        .zeit-balken 
         { 
-            content: '▲'; 
+            position: relative;
+            height: 22px;
+            overflow: hidden;
+            background: var(--feld);
+            border-radius: 7px; 
         }
+        .zeit-balken i 
+        { 
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: var(--primary); 
+        }
+        .zeit-skala 
+        { 
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7em;
+            color: var(--leise); 
+        }
+        .zeit-editor 
+        { 
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--linie); 
+        }
+        .zeit-fenster 
+        { 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px; 
+        }
+        .zeit-fenster select 
+        { 
+            flex: 1;
+            min-width: 0;
+            min-height: 44px;
+            padding: 5px 8px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1.1em;
+            background: var(--feld);
+            color: var(--text); 
+        }
+        /* Eigener Pfeil, weil der vom Browser Platz braucht und die Uhrzeit aus der Mitte schiebt */ /* cld0019 */
+        .zeit-fenster select 
+        { 
+            appearance: none;
+            text-align: center;
+            text-align-last: center;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 5px center;
+            background-size: 8px; 
+        }
+        .zeit-fenster button 
+        { 
+            width: 48px;
+            font-size: 1.2em; 
+        }
+        .versteckt 
+        { 
+            display: none; 
+        }
+        /* ENDE Seite Zeiten */ /* cld0010 */
+
+        /* START Seite COP */ /* cld0011 */
+        #cop-bild 
+        { 
+            display: block;
+            width: 100%; 
+        }
+        .cop-tag 
+        { 
+            flex: 1;
+            text-align: center;
+            font-weight: 600; 
+        }
+        .cop-warmwasser 
+        { 
+            fill: #d97706;
+            fill-opacity: 0.25; 
+        }
+        .cop-linie 
+        { 
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 2.5;
+            stroke-linejoin: round;
+            stroke-linecap: round; 
+        }
+        .kurve-legende .legende-warmwasser 
+        { 
+            height: 10px;
+            border: none;
+            background: #d97706;
+            opacity: 0.5; 
+        }
+        .cop-zahlen 
+        { 
+            margin-bottom: 14px; 
+        }
+        /* ENDE Seite COP */ /* cld0011 */
 
         .copyright 
         { 
@@ -212,7 +907,7 @@
             margin-top: 15px;
             color: #94a3b8;
             padding: 8px;
-            background: #0f172a;
+            background: transparent;
             border-radius: 6px;
             min-height: 30px;
             display: flex;
@@ -224,24 +919,6 @@
             display: flex;
             flex-direction: column;
             gap: 2px;
-        }
-        #info-box 
-        { 
-            position: fixed;
-            top: 40%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: var(--ok); color: white;
-            padding: 20px 40px;
-            border-radius: 12px;
-            display: none;
-            z-index: 1000;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            font-weight: bold;
-            font-size: 1.2em;
-            text-align: center;
-            border: 2px solid rgba(255,255,255,0.2);
-            pointer-events: none; 
         }
         /* Anti-Burn-In Overlay */
         #burn-in-cleaner 
@@ -280,56 +957,205 @@
         { 
             .main-layout { flex-direction: column; } 
             .column-right, .column-left { width: 100%; } 
-            .grid { grid-template-columns: repeat(2, 1fr); } 
+            .werte-gruppe .grid { grid-template-columns: 1fr; } /* cld0009 */
         }
+
+        /* START Handy im Querformat: niedrig und breit */ /* cld0012 */
+        @media (orientation: landscape) and (max-height: 560px) 
+        { 
+            body { max-width: none; padding: 6px; } 
+            .rahmen { flex-direction: row; gap: 0; overflow: hidden; background: var(--card); border-radius: 18px; } /* cld0014 */
+            .seiten-nav { flex-direction: column; width: 96px; box-sizing: border-box; background: none; border-radius: 0; border-right: 1px solid var(--linie); } /* cld0014 */
+            .seiten-nav button { flex: 1; min-height: 0; font-size: 0.85em; } 
+            .main-layout { flex-direction: row; gap: 0; height: 100%; } 
+            .column-left, .column-right { flex: 1; width: auto; min-width: 0; height: 100%; padding: 10px 14px; background: none; border-radius: 0; } /* cld0014 */
+            .column-right { border-left: 1px solid var(--linie); } /* cld0014 */
+            .werte-gruppe { margin: 0; border-radius: 0; } /* cld0014 */
+
+            h2, h3 { margin-bottom: 6px; font-size: 0.95em; } 
+            input, button, .btn-senden, .zeit-fenster select { min-height: 36px; font-size: 0.95em; } 
+            .btn-step { width: 48px; font-size: 1.2em; } 
+            .control-group { margin-bottom: 5px; padding-bottom: 5px; } 
+            .befehl-zeile { margin-bottom: 5px; } 
+            .detail-info { margin-top: 4px; font-size: 0.75em; } 
+            label { margin-bottom: 3px; font-size: 0.85em; } 
+
+            /* Die Anzeige bekommt den Platz, das Einstellen ist nur eine schmale Spalte rechts */
+            .anzeige-gross { flex: 1; height: 100%; display: flex; flex-direction: column; } 
+            .anzeige-gross + .column-right { flex: none; width: max(290px, 38vw); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: none; } /* cld0016 cld0017 cld0020 */
+            .footer { margin-top: 4px; padding: 0; white-space: nowrap; } /* cld0014 */
+            #burn-in-timer { font-size: 9px; } /* cld0014 */
+            .copyright { font-size: 11px; } /* cld0014 */
+
+            /* Start: grosse Zahlen */
+            .start-anzeige .haupt-werte { flex: 1; min-height: 0; } 
+            .haupt-wert { display: flex; flex-direction: column; justify-content: center; padding: 0 2px; font-size: min(calc((100vw - 410px) * 0.12), calc((62vw - 120px) * 0.12), 12.5vh); } /* cld0015 cld0017 */
+            .haupt-wert span { margin-bottom: 0; font-size: 15px; } 
+            .einheit { font-size: 0.35em; } 
+            .start-anzeige .zeile { padding: 5px 4px; font-size: 1.1em; } 
+            .zustaende { margin-top: 9px; } 
+            /* Das Einstellen fuellt dieselbe Hoehe, die Fusszeile steht immer unten */
+            .start-einstellen { display: flex; flex-direction: column; } 
+            .start-einstellen form { flex: 1; min-height: 0; display: flex; flex-direction: column; } 
+            .start-einstellen .control-group, .befehl-zeile { flex: 1; max-height: 62px; } 
+            .start-einstellen .stepper { height: 100%; } 
+            .start-einstellen .btn-step { height: 100%; } 
+            #absenk-kasten .befehl-zeile { max-height: none; } 
+            #cmdForm .control-group label { display: none; } 
+            #modusText { padding: 0; font-size: 0.8em; } 
+            .befehl-zeile .stepper { width: 158px; } 
+            .start-einstellen .befehl-zeile .stepper { width: 58%; } /* cld0017 */
+            .befehl-zeile input { padding: 0; } 
+
+            /* Diagramme fuellen Breite und Hoehe, das Script passt die Zeichnung daran an */
+            .diagramm-spalte > h2 { display: none; } 
+            .diagramm-spalte .kurve-legende { margin-top: 0; } 
+            .kurve-rahmen { flex: 1; min-height: 0; width: 100%; max-width: none; margin: 4px 0 0 0; } 
+            #heizkurve-bild { position: absolute; height: 100%; } 
+            #cop-bild { flex: 1; min-height: 0; height: 0; } 
+
+            /* Heizkurve: rechts die Regler, darunter die gespeicherten Einstellungen */
+            .regler-spalten > h3 { display: none; } 
+            .regler-zeile, .regler-punkte { margin-top: 0; } 
+            .regler-zeile { gap: 4px; } 
+            .regler-punkt { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; text-align: center; } 
+            .regler-punkt span, .regler-punkt .regler-wert { grid-column: 1 / span 2; order: 1; } 
+            .regler-punkt .btn-step { order: 3; } 
+            .regler-punkt .btn-step:last-child { order: 2; } /* Minus links, Plus rechts */
+            .regler-punkt span { font-size: 0.75em; white-space: nowrap; } 
+            .regler-wert { font-size: 1.15em; white-space: nowrap; } 
+            #versatz-wert { font-size: 1em; } 
+            #standard-info { display: none; } /* steht als gestrichelte Linie im Diagramm */
+            .kurve-tasten { gap: 5px; margin-top: 5px; } 
+            .kurve-tasten button { padding: 2px; font-size: 0.68em; } 
+            .einstellungen { margin-top: 8px; padding-top: 8px; } 
+            .einstellung { gap: 5px; padding: 4px 0; } 
+            .einstellung-text { font-size: 0.85em; } 
+            .einstellung button, .einstellung-neu button { padding: 5px 8px; font-size: 0.75em; } 
+            #einstellungen-liste { margin-bottom: 6px; } 
+            .einstellung-neu { margin-top: 0; } 
+
+            /* Zeiten: links die Tage, rechts daneben Aendern und Senden */
+            #absenk-kasten .befehl-zeile { flex-wrap: wrap; gap: 2px; } 
+            #absenk-kasten label { flex: 1 1 100%; } 
+            #absenk-kasten .stepper { width: 100%; } 
+            #zeit-programme button { padding: 0; font-size: 0.7em; } 
+            .zeit-fenster { gap: 5px; } 
+            .zeit-fenster button { width: 38px; padding: 0; } 
+            .zeit-fenster select { padding: 5px 2px; } 
+            .auswahl { gap: 4px; } 
+            .zeiten-spalten { flex: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 14px; } 
+            .zeiten-spalten > * { grid-column: 1; } 
+            .zeiten-spalten > .zeit-aendern { grid-column: 2; grid-row: 1 / span 5; margin: 0; padding: 0; border: none; } 
+            .zeit-editor { margin-top: 8px; padding-top: 8px; } 
+            .zeit-gruppe { padding: 5px 0; } 
+            .zeit-balken { height: 16px; } 
+            .zeit-kopf { font-size: 0.8em; white-space: nowrap; } 
+            .zeit-kopf span { overflow: hidden; text-overflow: ellipsis; } 
+            .zeit-fenster, .auswahl { margin-bottom: 5px; } 
+            .auswahl button { font-size: 0.75em; } 
+
+            /* Freie Hoehe auf die Abstaende verteilen, auf ganz niedrigen Schirmen bleibt es eng */ /* cld0018 */
+            .zeiten-spalten, #absenk-kasten { --luft: clamp(0px, calc((100dvh - 370px) * 0.085), 10px); --taste: clamp(36px, calc(36px + (100dvh - 350px) * 0.26), 62px); } /* cld0018 */
+            .zeiten-spalten .auswahl button, .zeiten-spalten .zeit-fenster select, .zeiten-spalten .zeit-fenster button, #zeit-neu, #zeit-senden, #absenk-kasten button { min-height: var(--taste); } /* cld0018 */
+            .zeiten-spalten h2, #absenk-kasten h3 { margin-bottom: calc(6px + var(--luft)); } /* cld0018 */
+            .zeiten-spalten label, #absenk-kasten label { margin-bottom: calc(3px + var(--luft) / 2); } /* cld0018 */
+            .zeiten-spalten .auswahl, .zeiten-spalten .zeit-fenster { margin-bottom: calc(5px + var(--luft)); } /* cld0018 */
+            .zeiten-spalten .zeit-gruppe { padding: calc(5px + var(--luft) / 2) 0; } /* cld0018 */
+            .zeiten-spalten .zeit-editor:not(.zeit-aendern) { margin-top: calc(8px + var(--luft)); padding-top: calc(8px + var(--luft)); } /* cld0018 */
+            .zeiten-spalten .kurve-tasten { margin-top: calc(5px + var(--luft)); } /* cld0018 */
+            #absenk-kasten .befehl-zeile { margin-bottom: calc(5px + var(--luft)); } /* cld0018 */
+            .zeiten-spalten { column-gap: calc(14px + var(--luft) * 1.5); } /* cld0018 */
+            .zeiten-spalten .auswahl, .zeiten-spalten .kurve-tasten, .zeiten-spalten .zeit-fenster { gap: calc(4px + var(--luft) / 2); } /* cld0018 */
+            .zeiten-spalten .detail-info, #absenk-kasten .detail-info { margin-top: calc(4px + var(--luft)); } /* cld0018 */
+
+            .cop-spalten .zeile { padding: 5px 2px; font-size: 0.85em; } 
+            .cop-zahlen { margin-bottom: 8px; } 
+        }
+        /* ENDE Handy im Querformat */ /* cld0012 */
     </style>
 </head>
 <body>
     <div id="burn-in-cleaner"></div>
-    <div id="info-box">✅ Befehl wurde gesendet</div>
-    <div class="main-layout" id="shifter">
-        <div class="column-left">
-            <h2><span class="icon-gray">🌡</span> Live Daten</h2>
-            <div class="grid">
-                <div class="card"><span>HKR Soll (Raum)</span><b id="val-HKR Soll_Raum">--</b> °C</div>
-                <div class="card"><span>Warmwasser</span><b id="val-Temp. Brauchwasser">--</b> °C</div>
-                <div class="card"><span>Außen</span><b id="val-Temp. Aussen">--</b> °C</div>
-                <div class="card"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
-                <div class="card card-wide"><span>Warmwasser Min / Max <small style="color:#94a3b8"><br>(über Loxone werden die Heizzeiten gestellt)</small></span><b id="val-WW Minimaltemp.">--</b> / <b id="val-WW Normaltemp.">--</b> °C</div>
-                <div class="card card-wide"><span>Betriebsmodus</span><b id="text-Betriebsart">--</b></div>
-                <div class="card"><span>Verdichter</span><div id="stat-Verdichter_Status" class="status-pill">AUS</div></div>
-                <div class="card"><span>Heizpumpe</span><div id="stat-Heizkreispumpe" class="status-pill">AUS</div></div>
-                <div class="card"><span>WW Pumpe</span><div id="stat-Warmwasservorrang" class="status-pill">AUS</div></div>
-                <div class="card"><span>Störung</span><div id="text-Stoerung" class="status-pill">--</div></div>
+    <!-- START Kurve erst nach Rueckfrage bearbeiten --> <!-- cld0022 -->
+    <div id="kurve-frage" class="kurve-frage" role="dialog" aria-label="Kurve bearbeiten?" hidden>
+        <span>Kurve bearbeiten?</span>
+        <button type="button" onclick="schliesse_kurve_frage()">Nein</button>
+        <button type="button" class="btn-senden" onclick="gib_kurve_frei()">Ja</button>
+    </div>
+    <!-- ENDE Kurve erst nach Rueckfrage bearbeiten --> <!-- cld0022 -->
+    <!-- START Drei Seiten zum Wischen --> <!-- cld0005 -->
+    <div class="rahmen" id="shifter">
+    <nav class="seiten-nav">
+        <button type="button" class="aktiv" onclick="zeige_seite(0)">Start</button>
+        <button type="button" onclick="zeige_seite(1)">Heizkurve</button>
+        <button type="button" onclick="zeige_seite(2)">Zeiten</button> <!-- cld0010 -->
+        <button type="button" onclick="zeige_seite(3)">COP</button> <!-- cld0011 -->
+        <button type="button" onclick="zeige_seite(4)">Werte</button> <!-- cld0011 -->
+    </nav>
+    <div class="seiten" id="seiten">
+    <section class="seite">
+    <!-- ENDE Drei Seiten zum Wischen --> <!-- cld0005 -->
+    <div class="main-layout">
+        <div class="column-left anzeige-gross start-anzeige"> <!-- cld0012 -->
+            <!-- START Live Daten --> <!-- cld0009 -->
+            <div class="haupt-werte">
+                <div class="haupt-wert"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div></div>
+                <div class="haupt-wert"><span>Raum Soll</span><div><b id="val-HKR Soll_Raum">--</b><i class="einheit"> °C</i></div></div>
+                <div class="haupt-wert"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div></div>
+                <div class="haupt-wert"><span id="start-cop-name">COP heute</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 -->
             </div>
-            <details>
-                <summary><span><span class="icon-gray">📋</span> Details & Parameter</span></summary>
-                <div class="grid" style="margin-top:10px; grid-template-columns: repeat(2, 1fr);">
-                    <div class="card"><span>Heizgrenze</span><b id="val-HKR Heizgrenze">--</b> °C</div>
-                    <div class="card"><span>Aufheiztemp.</span>+<b id="val-HKR Aufheiztemp. (K)">--</b> °C</div>
-                    <div class="card"><span>Absenktemp.</span><b id="val-HKR Absenktemp. (K)">--</b> °C</div>
-                    <div class="card"><span>Verdichter Ges.</span><b id="val-BSZ Verdichter Betriebsst. ges">--</b> h</div>
-                </div>
-            </details>
+            <div class="zeile"><span>Betriebsmodus</span><b id="text-Betriebsart">--</b></div>
+            <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
+            <div class="zeile"><span>Warmwasser Min / Max<small>Heizzeiten werden über Loxone gestellt</small></span><b id="val-WW Minimaltemp.">--</b> / <b id="val-WW Normaltemp.">--</b> °C</div>
+            <div class="zustaende">
+                <div class="zustand"><span>Verdichter</span><div id="stat-Verdichter_Status" class="status-pill">AUS</div></div>
+                <div class="zustand"><span>Heizpumpe</span><div id="stat-Heizkreispumpe" class="status-pill">AUS</div></div>
+                <div class="zustand"><span>WW Pumpe</span><div id="stat-Warmwasservorrang" class="status-pill">AUS</div></div>
+                <div class="zustand"><span>Störung</span><div id="text-Stoerung" class="status-pill">--</div></div> <!-- cld0001 -->
+            </div>
+            <!-- ENDE Live Daten --> <!-- cld0009 -->
         </div>
-        <div class="column-right">
-            <h3><span class="icon-gray">⚡</span> Befehle</h3>
-            <form action="commands.php" method="GET" target="dummyframe" id="cmdForm">
+        <div class="column-right start-einstellen"> <!-- cld0014 -->
+            <h3>Einstellen</h3>
+            <form id="cmdForm"> <!-- cld0021 -->
                 <div class="control-group">
                     <label>Betriebsmodus</label>
                     <div class="stepper">
-                        <button type="button" class="btn-step" onclick="stepModus(-1)">◀</button>
+                        <button type="button" class="btn-step" onclick="stepModus(-1)" aria-label="Vorheriger Modus">‹</button>
                         <input type="text" id="modusText" readonly value="-- Keine Änderung --">
                         <input type="hidden" name="modus" id="modusVal" value="">
-                        <button type="button" class="btn-step" onclick="stepModus(1)">▶</button>
+                        <button type="button" class="btn-step" onclick="stepModus(1)" aria-label="Nächster Modus">›</button>
                     </div>
                 </div>
-                <div style="display: flex; gap: 8px; margin-bottom:10px;">
-                    <div style="flex: 1;"><label>Heizkreis Soll</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',-1,'HKR Soll_Raum')">-</button><input type="number" step="any" min="10" max="25" id="hkrsoll" name="hkrsoll" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',1,'HKR Soll_Raum')">+</button></div></div>
-                    <div style="flex: 1;"><label>Warmwasser Min</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmin',-1,'WW Minimaltemp.')">-</button><input type="number" step="any" min="5" max="45" id="wwmin" name="wwmin" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmin',1,'WW Minimaltemp.')">+</button></div></div>
-                    <div style="flex: 1;"><label>Warmwasser Max</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmax',-1,'WW Normaltemp.')">-</button><input type="number" step="any" min="10" max="75" id="wwmax" name="wwmax" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmax',1,'WW Normaltemp.')">+</button></div></div>
+                <!-- START Zeilen fuer Sollwerte --> <!-- cld0009 -->
+                <div class="befehl-zeile">
+                    <label for="hkrsoll">Heizkreis Soll</label>
+                    <div class="stepper">
+                        <button type="button" class="btn-step" onclick="stepVal('hkrsoll',-1,'HKR Soll_Raum')" aria-label="Heizkreis Soll kleiner">−</button>
+                        <input type="number" step="any" min="10" max="25" id="hkrsoll" name="hkrsoll" placeholder="--"> <!-- cld0002 -->
+                        <button type="button" class="btn-step" onclick="stepVal('hkrsoll',1,'HKR Soll_Raum')" aria-label="Heizkreis Soll größer">+</button>
+                    </div>
                 </div>
-                <button type="submit" style="height: 35px; font-size: 1.1em;">Senden</button>
+                <div class="befehl-zeile">
+                    <label for="wwmin">Warmwasser Min</label>
+                    <div class="stepper">
+                        <button type="button" class="btn-step" onclick="stepVal('wwmin',-1,'WW Minimaltemp.')" aria-label="Warmwasser Min kleiner">−</button>
+                        <input type="number" step="any" min="5" max="45" id="wwmin" name="wwmin" placeholder="--"> <!-- cld0002 -->
+                        <button type="button" class="btn-step" onclick="stepVal('wwmin',1,'WW Minimaltemp.')" aria-label="Warmwasser Min größer">+</button>
+                    </div>
+                </div>
+                <div class="befehl-zeile">
+                    <label for="wwmax">Warmwasser Max</label>
+                    <div class="stepper">
+                        <button type="button" class="btn-step" onclick="stepVal('wwmax',-1,'WW Normaltemp.')" aria-label="Warmwasser Max kleiner">−</button>
+                        <input type="number" step="any" min="10" max="75" id="wwmax" name="wwmax" placeholder="--"> <!-- cld0002 -->
+                        <button type="button" class="btn-step" onclick="stepVal('wwmax',1,'WW Normaltemp.')" aria-label="Warmwasser Max größer">+</button>
+                    </div>
+                </div>
+                <!-- ENDE Zeilen fuer Sollwerte --> <!-- cld0009 -->
+                <button type="submit" id="start-senden" class="btn-senden">Senden</button> <!-- cld0021 -->
+                <div id="start-meldung" class="detail-info" role="status"></div> <!-- cld0021 -->
             </form>
             <div class="footer">
                 <div class="footer-info">
@@ -340,7 +1166,222 @@
             </div>
         </div>
     </div>
-    <iframe name="dummyframe" style="display:none;"></iframe>
+    </section>
+
+    <!-- START Seite Heizkurve --> <!-- cld0006 -->
+    <section class="seite">
+        <div class="main-layout">
+            <div class="column-left anzeige-gross diagramm-spalte"> <!-- cld0012 -->
+                <h2>Heizkurve</h2>
+                <div class="kurve-legende">
+                    <span><i></i>Einstellung</span>
+                    <span><i class="legende-standard"></i>Standard</span>
+                </div>
+                <div class="kurve-rahmen" id="kurve-rahmen"> <!-- cld0022 -->
+                <svg id="heizkurve-bild" viewBox="0 0 360 230" role="img" aria-label="Heizkurve: Rücklauf-Solltemperatur je Außentemperatur">
+                    <g id="kurve-zeichnung"></g>
+                </svg>
+                <!-- START Punkte ziehen: Reihenfolge wie kurve_punkte. Eigene Flaechen, weil Browser das Scrollen auf SVG-Teilen nicht sperren --> <!-- cld0008 -->
+                <div class="kurve-griff"></div>
+                <div class="kurve-griff"></div>
+                <div class="kurve-griff"></div>
+                <!-- ENDE Punkte ziehen --> <!-- cld0008 -->
+                </div>
+                <div id="kurve-info" class="detail-info">Heizkurve wird geladen...</div>
+                <div id="kurve-jetzt" class="detail-info"></div>
+            </div>
+            <div class="column-right regler-spalten"> <!-- cld0012 -->
+                <h3>Feinjustierung</h3>
+                <div class="control-group">
+                    <label>Raum-Versatz (ganze Kurve)</label>
+                    <div class="regler-zeile">
+                        <button type="button" class="btn-step" onclick="aendere_versatz(-1)" aria-label="Raum-Versatz kleiner">−</button>
+                        <div id="versatz-wert" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_versatz(1)" aria-label="Raum-Versatz größer">+</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Rücklauf Soll je Außentemperatur</label>
+                    <div class="regler-punkte">
+                        <div class="regler-punkt">
+                            <span>−15 °C</span>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(2, 1)" aria-label="Punkt bei -15 Grad höher">+</button>
+                            <div id="punkt-kalt" class="regler-wert">--</div>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(2, -1)" aria-label="Punkt bei -15 Grad niedriger">−</button>
+                        </div>
+                        <div class="regler-punkt">
+                            <span>0 °C (Knick)</span>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(1, 1)" aria-label="Knick bei 0 Grad höher">+</button>
+                            <div id="punkt-null" class="regler-wert">--</div>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(1, -1)" aria-label="Knick bei 0 Grad niedriger">−</button>
+                        </div>
+                        <div class="regler-punkt">
+                            <span>+18 °C</span>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(0, 1)" aria-label="Punkt bei +18 Grad höher">+</button>
+                            <div id="punkt-warm" class="regler-wert">--</div>
+                            <button type="button" class="btn-step" onclick="aendere_punkt(0, -1)" aria-label="Punkt bei +18 Grad niedriger">−</button>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="kurve-senden" class="btn-senden" onclick="sende_kurve()" disabled>Senden</button>
+                <div class="kurve-tasten">
+                    <button type="button" id="kurve-verwerfen" onclick="verwerfe_kurve()" disabled>Änderung verwerfen</button>
+                    <button type="button" id="kurve-standard" onclick="lade_standard_in_entwurf()" disabled>Zurück zum Standard</button>
+                    <button type="button" id="kurve-speichern" onclick="speichere_standard()" disabled>Als Standard speichern</button>
+                </div>
+                <div id="kurve-meldung" class="detail-info" role="status"></div>
+                <div id="standard-info" class="detail-info"></div>
+
+                <!-- START Gespeicherte Einstellungen --> <!-- cld0007 -->
+                <div class="einstellungen">
+                    <h3>Gespeicherte Einstellungen</h3>
+                    <div id="einstellungen-liste"></div>
+                    <div class="einstellung-neu">
+                        <input type="text" id="einstellung-name" maxlength="30" placeholder="Name, z. B. Winter" aria-label="Name der Einstellung" autocomplete="off">
+                        <button type="button" onclick="speichere_einstellung()">Speichern</button>
+                    </div>
+                    <div id="einstellung-meldung" class="detail-info" role="status"></div>
+                </div>
+                <!-- ENDE Gespeicherte Einstellungen --> <!-- cld0007 -->
+            </div>
+        </div>
+    </section>
+    <!-- ENDE Seite Heizkurve --> <!-- cld0006 -->
+
+    <!-- START Seite Zeiten --> <!-- cld0010 -->
+    <section class="seite">
+        <div class="main-layout">
+            <div class="column-left zeiten-spalten"> <!-- cld0012 -->
+                <h2>Zeitprogramme</h2>
+                <div class="auswahl" id="zeit-programme">
+                    <button type="button" data-programm="2" onclick="waehle_programm(2)">Heizung</button>
+                    <button type="button" data-programm="0" onclick="waehle_programm(0)">Warmwasser</button>
+                    <button type="button" data-programm="1" onclick="waehle_programm(1)">Zirkulation</button>
+                </div>
+                <div id="zeit-gruppen">Zeiten werden geladen...</div>
+                <div class="zeit-skala"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
+                <div class="zeit-editor zeit-aendern"> <!-- cld0012 -->
+                    <label>Gilt für die markierten Tage</label>
+                    <div class="auswahl" id="zeit-tage"></div>
+                    <label id="zeit-was"></label>
+                    <div id="zeit-fenster"></div>
+                    <button type="button" id="zeit-neu" onclick="neues_fenster()" disabled>+ Zeitfenster</button>
+                </div>
+                <div class="zeit-editor">
+                    <button type="button" id="zeit-senden" class="btn-senden" onclick="sende_zeiten()" disabled>Senden</button>
+                    <div class="kurve-tasten">
+                        <button type="button" id="zeit-verwerfen" onclick="verwerfe_zeiten()" disabled>Änderung verwerfen</button>
+                        <button type="button" id="zeit-standard" onclick="lade_zeit_standard()" disabled>Zurück zum Standard</button>
+                        <button type="button" id="zeit-speichern" onclick="speichere_zeit_standard()" disabled>Als Standard speichern</button>
+                    </div>
+                    <div id="zeit-meldung" class="detail-info" role="status"></div>
+                    <div id="zeit-info" class="detail-info"></div>
+                </div>
+            </div>
+            <div class="column-right" id="absenk-kasten">
+                <h3>Absenkung der Heizung</h3>
+                <div class="befehl-zeile">
+                    <label>Absenktemperatur</label>
+                    <div class="stepper">
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', -1)" aria-label="Absenktemperatur kleiner">−</button>
+                        <div id="absenk-wert" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', 1)" aria-label="Absenktemperatur größer">+</button>
+                    </div>
+                </div>
+                <div class="befehl-zeile">
+                    <label>Aufheiztemperatur</label>
+                    <div class="stepper">
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', -1)" aria-label="Aufheiztemperatur kleiner">−</button>
+                        <div id="aufheiz-wert" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', 1)" aria-label="Aufheiztemperatur größer">+</button>
+                    </div>
+                </div>
+                <button type="button" id="absenk-senden" class="btn-senden" onclick="sende_absenkung()" disabled>Senden</button>
+                <div id="absenk-meldung" class="detail-info" role="status"></div>
+                <div id="absenk-info" class="detail-info"></div>
+            </div>
+        </div>
+    </section>
+    <!-- ENDE Seite Zeiten --> <!-- cld0010 -->
+
+    <!-- START Seite COP --> <!-- cld0011 -->
+    <section class="seite">
+        <div class="main-layout">
+            <div class="column-left anzeige-gross diagramm-spalte"> <!-- cld0012 -->
+                <h2>COP der Heizung</h2>
+                <div class="stepper">
+                    <button type="button" id="cop-zurueck" class="btn-step" onclick="blaettere_cop(-1)" aria-label="Tag zurück" disabled>‹</button>
+                    <div id="cop-tag" class="cop-tag">--</div>
+                    <button type="button" id="cop-vor" class="btn-step" onclick="blaettere_cop(1)" aria-label="Tag vor" disabled>›</button>
+                </div>
+                <svg id="cop-bild" viewBox="0 0 360 210" role="img" aria-label="COP der Heizung über den Tag"></svg>
+                <div class="kurve-legende">
+                    <span><i></i>COP</span>
+                    <span><i class="legende-standard"></i>Durchschnitt des Tages</span>
+                    <span><i class="legende-warmwasser"></i>Warmwasser läuft</span>
+                </div>
+                <div id="cop-info" class="detail-info">Werte werden geladen...</div>
+            </div>
+            <div class="column-right cop-spalten"> <!-- cld0012 -->
+                <?php
+                foreach(['tag' => 'Dieser Tag', 'monat' => 'Dieser Monat'] as $zeitraum => $titel)
+                {
+                ?>
+                <div class="cop-zahlen">
+                    <h3><?php echo $titel; ?></h3>
+                    <div class="zeile"><span>COP Heizung</span><b id="cop-<?php echo $zeitraum; ?>-cop">--</b></div>
+                    <div class="zeile"><span>Wärme Heizung</span><b id="cop-<?php echo $zeitraum; ?>-waerme">--</b> kWh</div>
+                    <div class="zeile"><span>Strom Heizung</span><b id="cop-<?php echo $zeitraum; ?>-strom_heizung">--</b> kWh</div>
+                    <div class="zeile"><span>Strom Warmwasser</span><b id="cop-<?php echo $zeitraum; ?>-strom_warmwasser">--</b> kWh</div>
+                    <div class="zeile"><span>Strom Standby</span><b id="cop-<?php echo $zeitraum; ?>-strom_standby">--</b> kWh</div>
+                </div>
+                <?php
+                }
+                ?>
+            </div>
+        </div>
+    </section>
+    <!-- ENDE Seite COP --> <!-- cld0011 -->
+
+    <!-- START Seite Werte, nur Anzeige --> <!-- cld0003 -->
+    <section class="seite">
+        <div class="werte-gruppe">
+            <h3>Einstellungen</h3>
+            <div class="grid">
+                <div class="card"><span>Heizgrenze</span><b id="val-HKR Heizgrenze">--</b> °C</div>
+                <div class="card"><span>Aufheiztemp.</span>+<b id="val-HKR Aufheiztemp. (K)">--</b> °C</div>
+                <div class="card"><span>Absenktemp.</span><b id="val-HKR Absenktemp. (K)">--</b> °C</div>
+                <div class="card"><span>Verdichter Ges.</span><b id="val-BSZ Verdichter Betriebsst. ges">--</b> h</div>
+            </div>
+        </div>
+        <?php
+        foreach($detail_gruppen as $gruppe => $detail_werte)
+        {
+        ?>
+        <div class="werte-gruppe">
+            <h3><?php echo htmlspecialchars($gruppe, ENT_QUOTES, 'UTF-8'); ?></h3>
+            <div class="grid">
+                <?php
+                foreach($detail_werte as $detail)
+                {
+                ?>
+                <div class="card">
+                    <span><?php echo htmlspecialchars($detail[1], ENT_QUOTES, 'UTF-8'); ?></span>
+                    <b data-wert="<?php echo htmlspecialchars($detail[0], ENT_QUOTES, 'UTF-8'); ?>" data-einheit="<?php echo htmlspecialchars($detail[2], ENT_QUOTES, 'UTF-8'); ?>">--</b>
+                </div>
+                <?php
+                }
+                ?>
+            </div>
+        </div>
+        <?php
+        }
+        ?>
+        <div id="uhr-info" class="detail-info">Pumpenuhr: noch nicht geprüft</div>
+    </section>
+    <!-- ENDE Seite Werte --> <!-- cld0003 -->
+    </div>
+    </div>
     <script>
         const modusNamen = { 0: "Wärmepumpe Aus", 1: "Automatik", 2: "Kühlbetrieb", 3: "Sommerbetrieb", 4: "Dauerbetrieb", 5: "Absenkbetrieb", 6: "Urlaub", 7: "Partymodus" };
         const modusKeys = [null, 0, 1, 2, 3, 4, 5, 6, 7];
@@ -371,10 +1412,1698 @@
         function stepVal(id, c, k) 
         { 
             let i = document.getElementById(id); 
-            let v = parseFloat(i.value) || parseFloat(document.getElementById('val-' + k).innerText) || 0; 
-            i.value = Math.min(parseFloat(i.max), Math.max(parseFloat(i.min), v + c)); 
+            let v = parseFloat(i.value) || parseFloat(pumpen_werte[k]) || 0; 
+            // START Grenzwerte: min und max stehen am Eingabefeld //cld0002
+            let neuer_wert = v + c;
+            const minimum = parseFloat(i.min);
+            const maximum = parseFloat(i.max);
+            if(neuer_wert < minimum)
+            {
+                neuer_wert = minimum;
+            }
+            if(neuer_wert > maximum)
+            {
+                neuer_wert = maximum;
+            }
+            i.value = neuer_wert;
+            // ENDE Grenzwerte //cld0002
         }
         
+        // START Drei Seiten zum Wischen //cld0005
+        function zeige_seite(nummer)
+        {
+            const seiten = document.getElementById('seiten');
+            seiten.scrollTo({ left: nummer * seiten.clientWidth, behavior: 'smooth' });
+        }
+
+        function markiere_seite()
+        {
+            const seiten = document.getElementById('seiten');
+            const aktuelle = Math.round(seiten.scrollLeft / seiten.clientWidth);
+            document.querySelectorAll('.seiten-nav button').forEach((knopf, nummer) =>
+            {
+                knopf.classList.toggle('aktiv', nummer === aktuelle);
+            });
+            if(aktuelle !== 1)
+            {
+                schliesse_kurve_frage(); //cld0022
+                sperre_kurve(); //cld0022
+            }
+        }
+        // ENDE Drei Seiten zum Wischen //cld0005
+
+        // START Diagramm Heizkurve //cld0004
+        // Die drei Aussentemperaturen sind laut Heliotherm-Anleitung (web control 321) fest vorgegeben
+        const kurve_punkte =
+        [
+            { aussen: 18,  name: 'HKR RLT Soll_oHG (Heizkurve)', kurz: 'warm', min: 15, max: 40 },
+            { aussen: 0,   name: 'HKR RLT Soll_0 (Heizkurve)',   kurz: 'null', min: 20, max: 40 },
+            { aussen: -15, name: 'HKR RLT Soll_uHG (Heizkurve)', kurz: 'kalt', min: 25, max: 40 }
+        ];
+        const kurve_masse = { breite: 360, hoehe: 230, links: 30, rechts: 10, oben: 34, unten: 40 };
+        const pumpen_werte = {};
+        let entwurf = null;           // drei Sollwerte, wie sie gerade im Regler stehen
+        let entwurf_geaendert = false;
+        let standard = null;
+        let ablese_temperatur = null; // vom Finger gewaehlte Aussentemperatur
+
+        // Zwischen den drei Punkten verlaeuft die Kurve gerade, ausserhalb ist nichts dokumentiert
+        function kurve_sollwert(werte, aussen)
+        {
+            for(let i = 0; i < 2; i++)
+            {
+                const warm = kurve_punkte[i].aussen;
+                const kalt = kurve_punkte[i + 1].aussen;
+                if(aussen <= warm && aussen >= kalt)
+                {
+                    const anteil = (warm - aussen) / (warm - kalt);
+                    return werte[i] + anteil * (werte[i + 1] - werte[i]);
+                }
+            }
+            return null;
+        }
+
+        function runde(zahl)
+        {
+            return Math.round(zahl * 10) / 10;
+        }
+
+        function zahl_text(zahl)
+        {
+            return zahl.toFixed(1).replace('.', ',').replace('-', '−');
+        }
+
+        // Zahlen der Pumpe einheitlich mit Komma, gemessene Temperaturen immer mit einer Stelle //cld0014
+        function wert_text(name, wert)
+        {
+            const zahl = parseFloat(wert);
+            if(isNaN(zahl))
+            {
+                return String(wert);
+            }
+            if(name.startsWith("Temp.") || name === "HKR Soll_Raum")
+            {
+                return zahl_text(zahl);
+            }
+            return String(wert).replace('.', ',').replace('-', '−');
+        }
+
+        function svg_teil(art, eigenschaften, text, ziel = 'kurve-zeichnung') //cld0011
+        {
+            const teil = document.createElementNS('http://www.w3.org/2000/svg', art);
+            for(let name in eigenschaften)
+            {
+                teil.setAttribute(name, eigenschaften[name]);
+            }
+            if(text !== undefined)
+            {
+                teil.textContent = text;
+            }
+            document.getElementById(ziel).appendChild(teil); //cld0008 //cld0011
+        }
+
+        function kurve_x(aussen)
+        {
+            const m = kurve_masse;
+            return m.links + 26 + (aussen + 15) / 33 * (m.breite - m.links - m.rechts - 52); //cld0008
+        }
+
+        // START Kurve erst nach Rueckfrage bearbeiten //cld0022
+        const kurve_frei_ms = 60000; // so lange ohne Aenderung, dann ist die Kurve wieder gesperrt
+        let kurve_frei = false;
+        let kurve_frei_seit = 0;
+
+        // Vor jeder Aenderung mit dem Finger aufrufen. Rueckgabe: true = gesperrt, die Frage steht am Schirm
+        function kurve_gesperrt()
+        {
+            if(kurve_frei)
+            {
+                kurve_frei_seit = Date.now();
+                return false;
+            }
+            if(entwurf !== null)
+            {
+                document.getElementById('kurve-frage').hidden = false;
+            }
+            return true;
+        }
+
+        function schliesse_kurve_frage()
+        {
+            document.getElementById('kurve-frage').hidden = true;
+        }
+
+        function setze_kurve_frei(frei)
+        {
+            kurve_frei = frei;
+            kurve_frei_seit = Date.now();
+            document.getElementById('kurve-rahmen').classList.toggle('kurve-frei', frei);
+            schliesse_kurve_frage();
+            zeichne_heizkurve();
+        }
+
+        function gib_kurve_frei()
+        {
+            ablese_temperatur = null; // sonst steht statt der Anleitung noch der abgelesene Wert da
+            setze_kurve_frei(true);
+        }
+
+        // Nicht gesendete Aenderungen gehen dabei nicht verloren, dann bleibt die Kurve offen
+        function sperre_kurve()
+        {
+            if(kurve_frei && !entwurf_geaendert && gezogener_punkt === null)
+            {
+                setze_kurve_frei(false);
+            }
+        }
+        // ENDE Kurve erst nach Rueckfrage bearbeiten //cld0022
+
+        // START Punkte im Diagramm ziehen //cld0008
+        let gezogener_punkt = null;
+        let zieh_abstand = 0;  // damit der Punkt beim Antippen nicht zum Finger springt
+        let feste_skala = null;
+
+        // Waehrend des Ziehens bleibt die Skala stehen, sonst laeuft der Punkt dem Finger davon
+        function kurve_skala()
+        {
+            if(gezogener_punkt === null || feste_skala === null)
+            {
+                const alle_werte = entwurf.concat(standard || []);
+                feste_skala =
+                {
+                    min: Math.floor((Math.min(...alle_werte) - 1) / 5) * 5,
+                    max: Math.ceil((Math.max(...alle_werte) + 3) / 5) * 5
+                };
+            }
+            return feste_skala;
+        }
+
+        function soll_unter_finger(ereignis)
+        {
+            const m = kurve_masse;
+            const rahmen = document.getElementById('heizkurve-bild').getBoundingClientRect();
+            const y = (ereignis.clientY - rahmen.top) / rahmen.height * m.hoehe;
+            const boden = m.hoehe - m.unten;
+            return feste_skala.min + (boden - y) / (boden - m.oben) * (feste_skala.max - feste_skala.min);
+        }
+
+        // Solange die Kurve gesperrt ist, darf man auch ueber den Punkten wischen //cld0022
+        function halte_seite_fest(ereignis)
+        {
+            if(kurve_frei)
+            {
+                ereignis.preventDefault();
+            }
+        }
+
+        function ziehen_start(ereignis, nummer)
+        {
+            if(entwurf === null || gezogener_punkt !== null || !kurve_frei) //cld0022
+            {
+                return;
+            }
+
+            ereignis.target.setPointerCapture(ereignis.pointerId);
+            zieh_abstand = entwurf[nummer] - soll_unter_finger(ereignis);
+            gezogener_punkt = nummer;
+            zeichne_heizkurve();
+        }
+
+        function ziehen_bewegt(ereignis, nummer)
+        {
+            if(gezogener_punkt !== nummer)
+            {
+                return;
+            }
+
+            // An den Grenzen und am Nachbarpunkt bleibt der Punkt einfach stehen
+            let unten = Math.max(kurve_punkte[nummer].min, feste_skala.min);
+            let oben  = Math.min(kurve_punkte[nummer].max, feste_skala.max);
+            if(nummer > 0)
+            {
+                unten = Math.max(unten, entwurf[nummer - 1]);
+            }
+            if(nummer < 2)
+            {
+                oben = Math.min(oben, entwurf[nummer + 1]);
+            }
+
+            const werte = entwurf.slice();
+            werte[nummer] = runde(Math.max(unten, Math.min(oben, soll_unter_finger(ereignis) + zieh_abstand)));
+            setze_entwurf(werte);
+        }
+
+        function ziehen_ende()
+        {
+            gezogener_punkt = null;
+            zeichne_heizkurve();
+        }
+        // ENDE Punkte im Diagramm ziehen //cld0008
+
+        // START Zeichnung an den Platz anpassen: im Querformat ist sie breiter, am Handy hochkant wie bisher //cld0012
+        const querformat = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+
+        function passe_breite_an(name, masse)
+        {
+            const bild = document.getElementById(name);
+            masse.breite = 360;
+            if(querformat.matches && bild.clientHeight > 0)
+            {
+                masse.breite = Math.round(Math.max(300, bild.clientWidth / bild.clientHeight * masse.hoehe));
+            }
+            bild.setAttribute('viewBox', '0 0 ' + masse.breite + ' ' + masse.hoehe);
+        }
+
+        function zeichne_diagramme_neu()
+        {
+            zeichne_heizkurve();
+            if(cop_daten !== null)
+            {
+                zeichne_cop();
+            }
+        }
+        // ENDE Zeichnung an den Platz anpassen //cld0012
+
+        function zeichne_heizkurve()
+        {
+            if(entwurf === null)
+            {
+                return;
+            }
+            passe_breite_an('heizkurve-bild', kurve_masse); //cld0012
+
+            const m = kurve_masse;
+            const boden = m.hoehe - m.unten;
+            const skala = kurve_skala(); //cld0008
+            const y_min = skala.min;
+            const y_max = skala.max;
+            const y_pos = soll => boden - (soll - y_min) / (y_max - y_min) * (boden - m.oben);
+            const linie = werte => werte.map((soll, i) => kurve_x(kurve_punkte[i].aussen) + ',' + y_pos(soll)).join(' ');
+
+            document.getElementById('kurve-zeichnung').textContent = ""; //cld0008
+            svg_teil('text', { class: 'kurve-text', x: 4, y: 14 }, "Rücklauf Soll °C");
+
+            for(let soll = y_min; soll <= y_max; soll += 5)
+            {
+                svg_teil('line', { class: 'kurve-gitter', x1: m.links, x2: m.breite - m.rechts, y1: y_pos(soll), y2: y_pos(soll) });
+                svg_teil('text', { class: 'kurve-text', x: m.links - 6, y: y_pos(soll) + 4, 'text-anchor': 'end' }, soll);
+            }
+            for(const aussen of [-15, 0, 10, 18])
+            {
+                svg_teil('text', { class: 'kurve-text', x: kurve_x(aussen), y: boden + 17, 'text-anchor': 'middle' }, String(aussen).replace('-', '−'));
+            }
+            svg_teil('text', { class: 'kurve-text', x: m.breite / 2, y: m.hoehe - 6, 'text-anchor': 'middle' }, "Außentemperatur °C");
+
+            svg_teil('polygon', { class: 'kurve-flaeche', points: kurve_x(18) + ',' + boden + ' ' + linie(entwurf) + ' ' + kurve_x(-15) + ',' + boden });
+            if(standard !== null)
+            {
+                svg_teil('polyline', { class: 'kurve-standard', points: linie(standard) });
+            }
+            if(ablese_temperatur !== null)
+            {
+                svg_teil('line', { class: 'kurve-zeiger', x1: kurve_x(ablese_temperatur), x2: kurve_x(ablese_temperatur), y1: m.oben, y2: boden });
+            }
+            svg_teil('polyline', { class: 'kurve-linie', points: linie(entwurf) });
+            entwurf.forEach((soll, i) =>
+            {
+                const x = kurve_x(kurve_punkte[i].aussen);
+                // START Punkte ziehen: Griffe wandern mit und werden nie neu erzeugt, sonst reisst das Ziehen ab //cld0008
+                let punkt_art = 'kurve-punkt';
+                let punkt_radius = 8;
+                if(gezogener_punkt === i)
+                {
+                    punkt_art += ' kurve-punkt-aktiv';
+                    punkt_radius = 11;
+                }
+                svg_teil('circle', { class: punkt_art, cx: x, cy: y_pos(soll), r: punkt_radius });
+                const griff = document.querySelectorAll('.kurve-griff')[i];
+                griff.style.left = x / m.breite * 100 + '%';
+                griff.style.top = y_pos(soll) / m.hoehe * 100 + '%';
+                // ENDE Punkte ziehen //cld0008
+                svg_teil('text', { class: 'kurve-text kurve-wert', x: x, y: y_pos(soll) - 16, 'text-anchor': 'middle' }, zahl_text(soll));
+            });
+
+            zeige_ablesung();
+        }
+
+        function zeige_ablesung()
+        {
+            let text = "Antippen, um einen Wert abzulesen oder die Kurve zu bearbeiten."; //cld0022
+            if(kurve_frei)
+            {
+                text = "Punkte nach oben oder unten ziehen. Daneben antippen, um einen Wert abzulesen.";
+            }
+            if(ablese_temperatur !== null)
+            {
+                text = "Bei " + String(ablese_temperatur).replace('-', '−') + " °C außen: " + zahl_text(kurve_sollwert(entwurf, ablese_temperatur)) + " °C";
+                if(standard !== null)
+                {
+                    text += " (Standard " + zahl_text(kurve_sollwert(standard, ablese_temperatur)) + " °C)";
+                }
+            }
+            document.getElementById('kurve-info').innerText = text;
+
+            // Die Pumpe rechnet zur Kurve noch den Raum-Soll dazu, deshalb liegt ihr Sollwert hoeher
+            const soll_jetzt = parseFloat(pumpen_werte['HKR_Sollwert']);
+            if(!isNaN(soll_jetzt))
+            {
+                document.getElementById('kurve-jetzt').innerText = "Rücklauf Soll der Pumpe jetzt: " + zahl_text(soll_jetzt) + " °C (Kurve plus Anhebung durch den Raum-Soll)";
+            }
+        }
+
+        function kurve_beruehrt(ereignis)
+        {
+            if(entwurf === null)
+            {
+                return;
+            }
+
+            const rahmen = document.getElementById('heizkurve-bild').getBoundingClientRect();
+            const x = (ereignis.clientX - rahmen.left) / rahmen.width * kurve_masse.breite;
+            const anteil = (x - kurve_x(-15)) / (kurve_x(18) - kurve_x(-15)); //cld0008
+            ablese_temperatur = Math.round(Math.max(-15, Math.min(18, anteil * 33 - 15))); //cld0008
+            zeichne_heizkurve();
+            kurve_gesperrt(); //cld0022
+        }
+        // ENDE Diagramm Heizkurve //cld0004
+
+        // START Heizkurve einstellen //cld0006
+        // Gleiche Reihenfolge wie im Diagramm, Kaelte zuerst //cld0008
+        function kurven_text(werte)
+        {
+            return "−15°: " + zahl_text(werte[2]) + " · 0°: " + zahl_text(werte[1]) + " · +18°: " + zahl_text(werte[0]);
+        }
+
+        // Ein Grad Raum-Soll verschiebt die Kurve um diesen Faktor, die Pumpe nennt ihn selbst
+        function raum_faktor()
+        {
+            const faktor = parseFloat(pumpen_werte['HKR Soll_RaumVerst']);
+            if(isNaN(faktor) || faktor <= 0)
+            {
+                return 1.5;
+            }
+            return faktor;
+        }
+
+        function werte_der_pumpe()
+        {
+            const werte = kurve_punkte.map(punkt => parseFloat(pumpen_werte[punkt.name]));
+            if(werte.some(isNaN))
+            {
+                return null;
+            }
+            return werte;
+        }
+
+        function gleiche_kurve(a, b)
+        {
+            return a.every((soll, i) => Math.abs(soll - b[i]) < 0.05);
+        }
+
+        // Versatz in Grad Raum gegenueber dem Standard, null wenn die Form der Kurve anders ist
+        function lese_versatz(werte)
+        {
+            if(standard === null)
+            {
+                return null;
+            }
+
+            const versatz = Math.round((werte[1] - standard[1]) / raum_faktor() * 2) / 2;
+            if(gleiche_kurve(werte, verschobene_kurve(standard, versatz)))
+            {
+                return versatz;
+            }
+            return null;
+        }
+
+        function verschobene_kurve(werte, versatz)
+        {
+            return werte.map(soll => runde(soll + versatz * raum_faktor()));
+        }
+
+        // Grund, warum eine Kurve nicht erlaubt ist, sonst leer
+        function pruefe_kurve(werte)
+        {
+            for(let i = 0; i < 3; i++)
+            {
+                const punkt = kurve_punkte[i];
+                if(werte[i] < punkt.min || werte[i] > punkt.max)
+                {
+                    return "Grenze erreicht: Bei " + String(punkt.aussen).replace('-', '−') + " °C sind " + punkt.min + " bis " + punkt.max + " °C erlaubt.";
+                }
+            }
+            if(werte[0] > werte[1] || werte[1] > werte[2])
+            {
+                return "Die Kurve muss zur Kälte hin steigen.";
+            }
+            return "";
+        }
+
+        function kurve_meldung(text)
+        {
+            document.getElementById('kurve-meldung').innerText = text;
+        }
+
+        function setze_entwurf(werte)
+        {
+            const problem = pruefe_kurve(werte);
+            kurve_meldung(problem);
+            if(problem !== "")
+            {
+                return;
+            }
+
+            const pumpe = werte_der_pumpe();
+            entwurf = werte;
+            entwurf_geaendert = (pumpe !== null && !gleiche_kurve(werte, pumpe));
+            zeige_regler();
+        }
+
+        function aendere_versatz(richtung)
+        {
+            if(entwurf === null || kurve_gesperrt()) //cld0022
+            {
+                return;
+            }
+
+            // Bei eigener Form wird die Kurve so verschoben, wie sie gerade ist
+            const versatz = lese_versatz(entwurf);
+            if(versatz === null)
+            {
+                setze_entwurf(verschobene_kurve(entwurf, richtung * 0.5));
+            }
+            else
+            {
+                setze_entwurf(verschobene_kurve(standard, versatz + richtung * 0.5));
+            }
+        }
+
+        function aendere_punkt(nummer, richtung)
+        {
+            if(entwurf === null || kurve_gesperrt()) //cld0022
+            {
+                return;
+            }
+
+            const werte = entwurf.slice();
+            werte[nummer] = runde(werte[nummer] + richtung * 0.1);
+            setze_entwurf(werte);
+        }
+
+        function verwerfe_kurve()
+        {
+            setze_entwurf(werte_der_pumpe());
+            sperre_kurve(); //cld0022
+        }
+
+        function lade_standard_in_entwurf()
+        {
+            setze_entwurf(standard.slice());
+            if(entwurf_geaendert)
+            {
+                kurve_meldung("Standard geladen. Mit Senden geht er an die Pumpe.");
+            }
+        }
+
+        function zeige_regler()
+        {
+            zeichne_heizkurve();
+            if(entwurf === null)
+            {
+                return;
+            }
+
+            entwurf.forEach((soll, i) =>
+            {
+                document.getElementById('punkt-' + kurve_punkte[i].kurz).innerText = zahl_text(soll);
+            });
+
+            const versatz = lese_versatz(entwurf);
+            let versatz_text = "eigene Form";
+            if(versatz !== null)
+            {
+                versatz_text = zahl_text(versatz) + " °C";
+                if(versatz > 0)
+                {
+                    versatz_text = "+" + versatz_text;
+                }
+            }
+            document.getElementById('versatz-wert').innerText = versatz_text;
+
+            const ist_standard = (standard !== null && gleiche_kurve(entwurf, standard));
+            document.getElementById('kurve-senden').disabled = (!entwurf_geaendert || warten.kurve !== null);
+            document.getElementById('kurve-verwerfen').disabled = !entwurf_geaendert;
+            document.getElementById('kurve-standard').disabled = (standard === null || ist_standard);
+            // Nur was die Pumpe wirklich hat, darf Standard werden
+            document.getElementById('kurve-speichern').disabled = (standard === null || entwurf_geaendert || ist_standard);
+        }
+
+        function kurve_von_pumpe()
+        {
+            const pumpe = werte_der_pumpe();
+            if(pumpe === null)
+            {
+                return;
+            }
+
+            if(warten.kurve !== null && gleiche_kurve(pumpe, warten.kurve))
+            {
+                warten.kurve = null;
+                entwurf_geaendert = false;
+                kurve_meldung("✅ Die Pumpe hat die neue Kurve übernommen.");
+                sperre_kurve(); //cld0022
+            }
+            if(!entwurf_geaendert)
+            {
+                entwurf = pumpe;
+            }
+            // Die Kurve kann auch woanders geaendert worden sein
+            entwurf_geaendert = !gleiche_kurve(entwurf, pumpe);
+            zeige_regler();
+            if(Date.now() - kurve_frei_seit > kurve_frei_ms)
+            {
+                sperre_kurve(); //cld0022
+            }
+        }
+
+        // START Senden und auf die Pumpe warten, gemeinsam fuer Heizkurve, Absenkung und Zeiten //cld0010
+        const warten = { kurve: null, absenkung: null, zeiten: null, start: null }; // gesendeter Stand, bis die Pumpe ihn bestaetigt
+
+        // commands.php antwortet mit Text, zeiten.php mit JSON
+        function antwort_text(text)
+        {
+            if(!text.startsWith("{"))
+            {
+                return text;
+            }
+
+            const antwort = JSON.parse(text);
+            if(antwort.fehler)
+            {
+                return "⚠ " + antwort.fehler;
+            }
+            return antwort.text;
+        }
+
+        function sende_an_pumpe(bereich, gesendet, adresse, optionen, melde, danach)
+        {
+            melde("Wird gesendet...");
+            fetch(adresse, optionen).then(res => res.text().then(text =>
+            {
+                // Abgelehnt oder Vorschau: es kommt keine Bestaetigung der Pumpe
+                if(!res.ok || text.includes("nichts gesendet"))
+                {
+                    melde(antwort_text(text));
+                    danach();
+                    return;
+                }
+
+                warten[bereich] = gesendet;
+                melde("Gesendet, warte auf die Bestätigung der Pumpe...");
+                danach();
+                setTimeout(() =>
+                {
+                    if(warten[bereich] === gesendet)
+                    {
+                        warten[bereich] = null;
+                        melde("⚠ Die Pumpe hat die Änderung nicht bestätigt. Bitte Werte prüfen.");
+                        danach();
+                    }
+                }, 90000);
+            })).catch(e =>
+            {
+                melde("⚠ Senden fehlgeschlagen.");
+                danach();
+            });
+        }
+        // ENDE Senden und auf die Pumpe warten //cld0010
+
+        // START Startseite senden und Bestaetigung zeigen //cld0021
+        // Feld im Formular => Name des Werts, den die Pumpe zurueckmeldet
+        const start_felder =
+        {
+            modus: 'Betriebsart',
+            hkrsoll: 'HKR Soll_Raum',
+            wwmin: 'WW Minimaltemp.',
+            wwmax: 'WW Normaltemp.'
+        };
+
+        function start_meldung(text)
+        {
+            document.getElementById('start-meldung').innerText = text;
+        }
+
+        function zeige_start_senden()
+        {
+            document.getElementById('start-senden').disabled = (warten.start !== null);
+        }
+
+        // Nur die ausgefuellten Felder, leer heisst keine Aenderung
+        function lese_start_felder()
+        {
+            const formular = document.getElementById('cmdForm');
+            const eingaben = {};
+            for(let feld in start_felder)
+            {
+                const wert = formular.elements[feld].value;
+                if(wert !== "")
+                {
+                    eingaben[feld] = wert;
+                }
+            }
+            return eingaben;
+        }
+
+        function leere_start_feld(feld)
+        {
+            document.getElementById('cmdForm').elements[feld].value = "";
+            if(feld === 'modus')
+            {
+                currentModusIdx = 0;
+                stepModus(0);
+            }
+        }
+
+        function sende_start(ereignis)
+        {
+            ereignis.preventDefault();
+            if(warten.start !== null)
+            {
+                return;
+            }
+
+            const gesendet = lese_start_felder();
+            if(Object.keys(gesendet).length === 0)
+            {
+                start_meldung("Noch nichts geändert.");
+                return;
+            }
+
+            document.getElementById('start-senden').disabled = true;
+            sende_an_pumpe('start', gesendet, 'commands.php?' + new URLSearchParams(gesendet), {}, start_meldung, zeige_start_senden);
+        }
+
+        function pruefe_start()
+        {
+            if(warten.start === null)
+            {
+                return;
+            }
+
+            const gesendet = warten.start;
+            for(let feld in gesendet)
+            {
+                const wert = parseFloat(pumpen_werte[start_felder[feld]]);
+                if(isNaN(wert) || Math.abs(wert - parseFloat(gesendet[feld])) >= 0.05)
+                {
+                    return;
+                }
+            }
+
+            warten.start = null;
+            // Was inzwischen neu eingestellt wurde, bleibt stehen
+            const eingaben = lese_start_felder();
+            for(let feld in gesendet)
+            {
+                if(eingaben[feld] === gesendet[feld])
+                {
+                    leere_start_feld(feld);
+                }
+            }
+            start_meldung("✅ Die Pumpe hat die Werte übernommen.");
+            zeige_start_senden();
+        }
+        // ENDE Startseite senden und Bestaetigung zeigen //cld0021
+
+        function sende_kurve()
+        {
+            const pumpe = werte_der_pumpe();
+            const gesendet = entwurf.slice();
+            const felder = new URLSearchParams();
+            gesendet.forEach((soll, i) =>
+            {
+                if(Math.abs(soll - pumpe[i]) >= 0.05)
+                {
+                    felder.set('kurve_' + kurve_punkte[i].kurz, soll.toFixed(1));
+                }
+            });
+
+            document.getElementById('kurve-senden').disabled = true;
+            sende_an_pumpe('kurve', gesendet, 'commands.php?' + felder.toString(), {}, kurve_meldung, zeige_regler); //cld0010
+        }
+
+        function uebernehme_standard(daten)
+        {
+            standard = kurve_punkte.map(punkt => parseFloat(daten[punkt.kurz]));
+            let text = "Standard  " + kurven_text(standard);
+            if(daten.gespeichert)
+            {
+                text += ", gespeichert am " + daten.gespeichert;
+            }
+            document.getElementById('standard-info').innerText = text;
+            zeige_einstellungen(daten.einstellungen); //cld0007
+            zeige_regler();
+        }
+
+        function lade_standard()
+        {
+            fetch('heizkurve.php').then(res => res.json()).then(uebernehme_standard).catch(e => kurve_meldung("⚠ Standard nicht lesbar."));
+        }
+
+        // Zweimal tippen statt Rueckfrage, damit nichts aus Versehen verloren geht. Rueckgabe: true beim zweiten Mal //cld0010
+        function zweimal_getippt(knopf, frage)
+        {
+            if(knopf.classList.contains('sicher'))
+            {
+                return true;
+            }
+
+            const text = knopf.innerText;
+            knopf.classList.add('sicher');
+            knopf.innerText = frage;
+            setTimeout(() =>
+            {
+                knopf.classList.remove('sicher');
+                knopf.innerText = text;
+            }, 5000);
+            return false;
+        }
+
+        function speichere_standard()
+        {
+            if(!zweimal_getippt(document.getElementById('kurve-speichern'), "Nochmal tippen: überschreiben")) //cld0010
+            {
+                return;
+            }
+            sende_an_speicher('heizkurve.php', entwurf_als_daten(), "✅ Neuer Standard gespeichert.", kurve_meldung, uebernehme_standard); //cld0007
+        }
+        // ENDE Heizkurve einstellen //cld0006
+
+        // START Gespeicherte Einstellungen //cld0007
+        function einstellung_meldung(text)
+        {
+            document.getElementById('einstellung-meldung').innerText = text;
+        }
+
+        function entwurf_als_daten()
+        {
+            const daten = {};
+            entwurf.forEach((soll, i) =>
+            {
+                daten[kurve_punkte[i].kurz] = soll;
+            });
+            return daten;
+        }
+
+        function json_anfrage(daten) //cld0010
+        {
+            return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) };
+        }
+
+        function sende_an_speicher(adresse, daten, erfolg_text, melde, uebernehme) //cld0010
+        {
+            fetch(adresse, json_anfrage(daten)) //cld0010
+                .then(res => res.json()).then(antwort =>
+            {
+                if(antwort.fehler)
+                {
+                    melde("⚠ " + antwort.fehler);
+                    return;
+                }
+                uebernehme(antwort); //cld0010
+                melde(erfolg_text);
+            }).catch(e => melde("⚠ Speichern fehlgeschlagen."));
+        }
+
+        // Gespeichert wird, was gerade in den Reglern steht, auch wenn es noch nicht gesendet ist
+        function speichere_einstellung()
+        {
+            const feld = document.getElementById('einstellung-name');
+            const name = feld.value.trim();
+            if(entwurf === null || name === "")
+            {
+                einstellung_meldung("Bitte zuerst einen Namen eingeben.");
+                return;
+            }
+
+            const daten = entwurf_als_daten();
+            daten.name = name;
+            feld.value = "";
+            sende_an_speicher('heizkurve.php', daten, "✅ „" + name + "“ gespeichert.", einstellung_meldung, uebernehme_standard); //cld0010
+        }
+
+        function lade_einstellung(einstellung)
+        {
+            setze_entwurf(kurve_punkte.map(punkt => parseFloat(einstellung[punkt.kurz])));
+            if(entwurf_geaendert)
+            {
+                einstellung_meldung("„" + einstellung.name + "“ geladen. Mit Senden geht es an die Pumpe.");
+            }
+            else
+            {
+                einstellung_meldung("„" + einstellung.name + "“ ist in der Pumpe schon eingestellt.");
+            }
+        }
+
+        function loesche_einstellung(knopf, name)
+        {
+            if(!zweimal_getippt(knopf, "Sicher?")) //cld0010
+            {
+                return;
+            }
+            sende_an_speicher('heizkurve.php', { loeschen: name }, "„" + name + "“ gelöscht.", einstellung_meldung, uebernehme_standard); //cld0010
+        }
+
+        function zeige_einstellungen(einstellungen)
+        {
+            const liste = document.getElementById('einstellungen-liste');
+            liste.textContent = "";
+            if(einstellungen.length === 0)
+            {
+                liste.textContent = "Noch keine gespeichert.";
+            }
+
+            einstellungen.forEach(einstellung =>
+            {
+                const zeile = document.createElement('div');
+                zeile.className = 'einstellung';
+
+                const text = document.createElement('div');
+                text.className = 'einstellung-text';
+                text.textContent = einstellung.name;
+                const werte = document.createElement('small');
+                werte.textContent = kurven_text(kurve_punkte.map(punkt => parseFloat(einstellung[punkt.kurz])));
+                text.appendChild(werte);
+
+                const laden = document.createElement('button');
+                laden.type = 'button';
+                laden.textContent = "Laden";
+                laden.addEventListener('click', () => lade_einstellung(einstellung));
+
+                const loeschen = document.createElement('button');
+                loeschen.type = 'button';
+                loeschen.textContent = "Löschen";
+                loeschen.addEventListener('click', () => loesche_einstellung(loeschen, einstellung.name));
+
+                zeile.append(text, laden, loeschen);
+                liste.appendChild(zeile);
+            });
+        }
+        // ENDE Gespeicherte Einstellungen //cld0007
+
+        // START Absenk- und Aufheiztemperatur //cld0010
+        const absenk_felder =
+        {
+            absenk:  { name: 'HKR Absenktemp. (K)',  min: -10, max: -1 },
+            aufheiz: { name: 'HKR Aufheiztemp. (K)', min: 1,   max: 10 }
+        };
+        let absenk_entwurf = {}; // nur geaenderte Werte
+
+        function absenk_meldung(text)
+        {
+            document.getElementById('absenk-meldung').innerText = text;
+        }
+
+        function absenk_wert(feld)
+        {
+            if(absenk_entwurf[feld] !== undefined)
+            {
+                return absenk_entwurf[feld];
+            }
+            return parseInt(pumpen_werte[absenk_felder[feld].name], 10);
+        }
+
+        function aendere_absenkung(feld, richtung)
+        {
+            const neu = absenk_wert(feld) + richtung;
+            if(isNaN(neu))
+            {
+                return;
+            }
+            if(neu < absenk_felder[feld].min || neu > absenk_felder[feld].max)
+            {
+                absenk_meldung("Erlaubt ist " + absenk_felder[feld].min + " bis " + absenk_felder[feld].max + " °C.");
+                return;
+            }
+
+            absenk_meldung("");
+            absenk_entwurf[feld] = neu;
+            zeige_absenkung();
+        }
+
+        function zeige_absenkung()
+        {
+            for(let feld in absenk_felder)
+            {
+                // Steht der Wert schon in der Pumpe, ist nichts mehr zu senden
+                if(absenk_entwurf[feld] === parseInt(pumpen_werte[absenk_felder[feld].name], 10))
+                {
+                    delete absenk_entwurf[feld];
+                }
+                const wert = absenk_wert(feld);
+                if(!isNaN(wert))
+                {
+                    let text = String(wert).replace('-', '−') + " °C";
+                    if(wert > 0)
+                    {
+                        text = "+" + text;
+                    }
+                    document.getElementById(feld + '-wert').innerText = text;
+                }
+            }
+
+            const geaendert = Object.keys(absenk_entwurf).length > 0;
+            if(warten.absenkung !== null && !geaendert)
+            {
+                warten.absenkung = null;
+                absenk_meldung("✅ Die Pumpe hat die Werte übernommen.");
+            }
+            document.getElementById('absenk-senden').disabled = (!geaendert || warten.absenkung !== null);
+
+            const raum = parseFloat(pumpen_werte['HKR Soll_Raum']);
+            if(!isNaN(raum) && !isNaN(absenk_wert('absenk')))
+            {
+                document.getElementById('absenk-info').innerText = "Raum Soll " + zahl_text(raum) + " °C, in der Absenkzeit " + zahl_text(raum + absenk_wert('absenk')) + " °C.";
+            }
+        }
+
+        function sende_absenkung()
+        {
+            document.getElementById('absenk-senden').disabled = true;
+            sende_an_pumpe('absenkung', absenk_entwurf, 'commands.php?' + new URLSearchParams(absenk_entwurf), {}, absenk_meldung, zeige_absenkung);
+        }
+        // ENDE Absenk- und Aufheiztemperatur //cld0010
+
+        // START Zeitprogramme //cld0010
+        const tag_namen = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+        // Was die Pumpe in einem Zeitfenster macht und was ausserhalb gilt
+        const programm_texte =
+        {
+            2: { an: "Absenken", aus: "nie absenken" },
+            0: { an: "Warmwasser frei", aus: "gesperrt" },
+            1: { an: "Pumpe an", aus: "aus" }
+        };
+        const zeiten = { programme: {}, standard: {} };
+        let zeit_programm = 2;
+        let zeit_tage = [];        // markierte Tage, 0 = Montag
+        let zeit_entwurf = null;   // sieben Listen mit Zeitfenstern, null solange nichts geaendert ist
+        let zeiten_stand = "";     // zuletzt gezeigte Daten, damit eine offene Auswahl nicht zuklappt
+
+        function zeit_meldung(text)
+        {
+            document.getElementById('zeit-meldung').innerText = text;
+        }
+
+        // Aus den Abschnitten [Zustand, Beginn, Ende] der Pumpe nur die Zeitfenster holen
+        function fenster_von(quelle)
+        {
+            if(!quelle || !quelle[zeit_programm])
+            {
+                return null;
+            }
+            return quelle[zeit_programm].tage.map(tag => tag.filter(teil => teil[0] > 0 && teil[1] !== teil[2]).map(teil => [teil[1], teil[2]]));
+        }
+
+        // Zustand 2 kennt die Website nicht, Aendern wuerde ihn stillschweigend loeschen
+        function unbekannter_zustand()
+        {
+            return zeiten.programme[zeit_programm].tage.some(tag => tag.some(teil => teil[0] > 1 && teil[1] !== teil[2]));
+        }
+
+        function gleiche_zeiten(a, b)
+        {
+            return JSON.stringify(a.map(tag => tag.slice().sort())) === JSON.stringify(b.map(tag => tag.slice().sort()));
+        }
+
+        function gezeigte_zeiten()
+        {
+            if(zeit_entwurf !== null)
+            {
+                return zeit_entwurf;
+            }
+            return fenster_von(zeiten.programme);
+        }
+
+        function minuten(uhrzeit)
+        {
+            const teile = uhrzeit.split(':');
+            return parseInt(teile[0], 10) * 60 + parseInt(teile[1], 10);
+        }
+
+        function uhrzeit(wert)
+        {
+            return String(Math.floor(wert / 60)).padStart(2, '0') + ':' + String(wert % 60).padStart(2, '0');
+        }
+
+        // Aufeinanderfolgende Tage mit gleichen Zeiten zusammenfassen, z. B. Mo-Fr
+        function tag_gruppen(tage)
+        {
+            const gruppen = [];
+            tage.forEach((fenster, tag) =>
+            {
+                const letzte = gruppen[gruppen.length - 1];
+                if(letzte && gleiche_zeiten([tage[letzte[0]]], [fenster]))
+                {
+                    letzte.push(tag);
+                }
+                else
+                {
+                    gruppen.push([tag]);
+                }
+            });
+            return gruppen;
+        }
+
+        function neues_teil(art, klasse, text)
+        {
+            const teil = document.createElement(art);
+            teil.className = klasse;
+            teil.textContent = text;
+            return teil;
+        }
+
+        function zeige_zeit_gruppen(tage)
+        {
+            const liste = document.getElementById('zeit-gruppen');
+            liste.textContent = "";
+            tag_gruppen(tage).forEach(gruppe =>
+            {
+                let name = tag_namen[gruppe[0]];
+                if(gruppe.length > 1)
+                {
+                    name += "–" + tag_namen[gruppe[gruppe.length - 1]];
+                }
+                const fenster = tage[gruppe[0]].slice().sort();
+                let text = programm_texte[zeit_programm].aus;
+                if(fenster.length > 0)
+                {
+                    text = programm_texte[zeit_programm].an + " " + fenster.map(teil => teil.join("–")).join(", ");
+                }
+
+                const kopf = neues_teil('div', 'zeit-kopf', "");
+                kopf.append(neues_teil('b', '', name), neues_teil('span', '', text));
+                const balken = neues_teil('div', 'zeit-balken', "");
+                fenster.forEach(teil =>
+                {
+                    const stueck = document.createElement('i');
+                    stueck.style.left = minuten(teil[0]) / 14.4 + '%';
+                    stueck.style.width = (minuten(teil[1]) - minuten(teil[0])) / 14.4 + '%';
+                    balken.appendChild(stueck);
+                });
+
+                const zeile = neues_teil('div', 'zeit-gruppe', "");
+                zeile.append(kopf, balken);
+                zeile.addEventListener('click', () =>
+                {
+                    zeit_tage = gruppe;
+                    zeige_zeiten();
+                });
+                liste.appendChild(zeile);
+            });
+        }
+
+        function uhrzeit_auswahl(von, bis, gewaehlt, beschreibung, bei_aenderung)
+        {
+            const auswahl = document.createElement('select');
+            auswahl.setAttribute('aria-label', beschreibung);
+            for(let wert = von; wert <= bis; wert += 15)
+            {
+                auswahl.add(new Option(uhrzeit(wert), uhrzeit(wert), false, uhrzeit(wert) === gewaehlt));
+            }
+            auswahl.addEventListener('change', () => bei_aenderung(auswahl.value));
+            return auswahl;
+        }
+
+        function zeige_zeit_editor(tage, gesperrt)
+        {
+            const knoepfe = document.getElementById('zeit-tage');
+            knoepfe.textContent = "";
+            tag_namen.forEach((name, tag) =>
+            {
+                const knopf = neues_teil('button', '', name);
+                knopf.type = 'button';
+                knopf.classList.toggle('aktiv', zeit_tage.includes(tag));
+                knopf.addEventListener('click', () => waehle_tag(tag));
+                knoepfe.appendChild(knopf);
+            });
+
+            const fenster = tage[zeit_tage[0]];
+            const liste = document.getElementById('zeit-fenster');
+            liste.textContent = "";
+            fenster.forEach((teil, nummer) =>
+            {
+                const zeile = neues_teil('div', 'zeit-fenster', "");
+                const weg = neues_teil('button', '', "✕");
+                weg.type = 'button';
+                weg.disabled = gesperrt;
+                weg.setAttribute('aria-label', "Zeitfenster löschen");
+                weg.addEventListener('click', () => aendere_fenster(alle => alle.splice(nummer, 1)));
+                const von = uhrzeit_auswahl(0, minuten(teil[1]) - 15, teil[0], "Beginn", wert => aendere_fenster(alle => { alle[nummer][0] = wert; }));
+                const bis = uhrzeit_auswahl(minuten(teil[0]) + 15, 1440, teil[1], "Ende", wert => aendere_fenster(alle => { alle[nummer][1] = wert; }));
+                von.disabled = gesperrt;
+                bis.disabled = gesperrt;
+                zeile.append(von, neues_teil('span', '', "bis"), bis, weg);
+                liste.appendChild(zeile);
+            });
+
+            let was = programm_texte[zeit_programm].an + ":";
+            if(fenster.length === 0)
+            {
+                was = programm_texte[zeit_programm].an + ": kein Zeitfenster, also " + programm_texte[zeit_programm].aus;
+            }
+            document.getElementById('zeit-was').innerText = was;
+            document.getElementById('zeit-neu').disabled = (gesperrt || fenster.length >= 3 || freie_stunde(fenster) === null);
+        }
+
+        function zeige_zeiten()
+        {
+            document.querySelectorAll('#zeit-programme button').forEach(knopf =>
+            {
+                knopf.classList.toggle('aktiv', parseInt(knopf.dataset.programm, 10) === zeit_programm);
+            });
+
+            // Absenken und Aufheizen gibt es nur bei der Heizung
+            document.getElementById('absenk-kasten').classList.toggle('versteckt', zeit_programm !== 2);
+
+            const tage = gezeigte_zeiten();
+            if(tage === null)
+            {
+                document.getElementById('zeit-gruppen').textContent = "Dieses Programm wurde noch nicht gelesen.";
+                document.getElementById('zeit-tage').textContent = "";
+                document.getElementById('zeit-fenster').textContent = "";
+                ['zeit-neu', 'zeit-senden', 'zeit-verwerfen', 'zeit-standard', 'zeit-speichern'].forEach(name =>
+                {
+                    document.getElementById(name).disabled = true;
+                });
+                return;
+            }
+
+            if(zeit_tage.length === 0)
+            {
+                zeit_tage = tag_gruppen(tage)[0];
+            }
+            const unbekannt = unbekannter_zustand();
+            const gesperrt = (unbekannt || warten.zeiten !== null);
+            zeige_zeit_gruppen(tage);
+            zeige_zeit_editor(tage, gesperrt);
+
+            const standard_zeiten = fenster_von(zeiten.standard);
+            const ist_standard = (standard_zeiten !== null && gleiche_zeiten(tage, standard_zeiten));
+            document.getElementById('zeit-senden').disabled = (gesperrt || zeit_entwurf === null);
+            document.getElementById('zeit-verwerfen').disabled = (gesperrt || zeit_entwurf === null);
+            document.getElementById('zeit-standard').disabled = (gesperrt || standard_zeiten === null || ist_standard);
+            // Nur was die Pumpe wirklich hat, darf Standard werden
+            document.getElementById('zeit-speichern').disabled = (gesperrt || zeit_entwurf !== null || ist_standard);
+
+            const gelesen = new Date(zeiten.programme[zeit_programm].gelesen * 1000);
+            let info = "Von der Pumpe gelesen: " + gelesen.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+            if(unbekannt)
+            {
+                info = "Dieses Programm enthält eine Stufe, die hier nicht bekannt ist. Deshalb ist Ändern gesperrt.";
+            }
+            document.getElementById('zeit-info').innerText = info;
+        }
+
+        function waehle_programm(nummer)
+        {
+            if(warten.zeiten !== null)
+            {
+                return;
+            }
+            if(zeit_entwurf !== null)
+            {
+                zeit_meldung("Bitte die Änderung zuerst senden oder verwerfen.");
+                return;
+            }
+
+            zeit_programm = nummer;
+            zeit_tage = [];
+            zeit_meldung("");
+            zeige_zeiten();
+        }
+
+        function waehle_tag(tag)
+        {
+            if(!zeit_tage.includes(tag))
+            {
+                // Der zuerst markierte Tag bleibt vorne, seine Zeiten stehen im Editor
+                zeit_tage = zeit_tage.concat(tag);
+            }
+            else if(zeit_tage.length > 1)
+            {
+                zeit_tage = zeit_tage.filter(alter_tag => alter_tag !== tag);
+            }
+            zeige_zeiten();
+        }
+
+        function setze_zeit_entwurf(tage)
+        {
+            zeit_entwurf = tage;
+            if(gleiche_zeiten(tage, fenster_von(zeiten.programme)))
+            {
+                zeit_entwurf = null;
+            }
+            zeit_meldung("");
+            zeige_zeiten();
+        }
+
+        // Alle markierten Tage bekommen dieselben Zeitfenster
+        function aendere_fenster(aenderung)
+        {
+            const tage = JSON.parse(JSON.stringify(gezeigte_zeiten()));
+            const fenster = tage[zeit_tage[0]];
+            aenderung(fenster);
+            zeit_tage.forEach(tag =>
+            {
+                tage[tag] = JSON.parse(JSON.stringify(fenster));
+            });
+            setze_zeit_entwurf(tage);
+        }
+
+        // Beginn fuer ein neues Zeitfenster in Minuten, mit einer Stunde Abstand zum vorigen, null wenn kein Platz ist
+        function freie_stunde(fenster)
+        {
+            let beginn = 0;
+            const mit_tagesende = fenster.slice().sort().concat([["24:00", "24:00"]]);
+            for(const teil of mit_tagesende)
+            {
+                if(minuten(teil[0]) - beginn >= 120)
+                {
+                    return beginn + 60;
+                }
+                beginn = Math.max(beginn, minuten(teil[1]));
+            }
+            return null;
+        }
+
+        function neues_fenster()
+        {
+            aendere_fenster(alle =>
+            {
+                const beginn = freie_stunde(alle);
+                alle.push([uhrzeit(beginn), uhrzeit(beginn + 60)]);
+                alle.sort();
+            });
+        }
+
+        function verwerfe_zeiten()
+        {
+            setze_zeit_entwurf(fenster_von(zeiten.programme));
+        }
+
+        function lade_zeit_standard()
+        {
+            setze_zeit_entwurf(fenster_von(zeiten.standard));
+            if(zeit_entwurf !== null)
+            {
+                zeit_meldung("Standard geladen. Mit Senden geht er an die Pumpe.");
+            }
+        }
+
+        function speichere_zeit_standard()
+        {
+            if(!zweimal_getippt(document.getElementById('zeit-speichern'), "Nochmal tippen: überschreiben"))
+            {
+                return;
+            }
+            sende_an_speicher('zeiten.php', { standard: zeit_programm }, "✅ Neuer Standard gespeichert.", zeit_meldung, uebernehme_zeiten);
+        }
+
+        function sende_zeiten()
+        {
+            const pumpe = fenster_von(zeiten.programme);
+            const tage = {};
+            zeit_entwurf.forEach((fenster, tag) =>
+            {
+                if(!gleiche_zeiten([fenster], [pumpe[tag]]))
+                {
+                    tage[tag] = fenster;
+                }
+            });
+
+            document.getElementById('zeit-senden').disabled = true;
+            sende_an_pumpe('zeiten', tage, 'zeiten.php', json_anfrage({ programm: zeit_programm, tage: tage }), zeit_meldung, zeige_zeiten);
+        }
+
+        function uebernehme_zeiten(daten)
+        {
+            zeiten.programme = daten.programme;
+            zeiten.standard = daten.standard;
+
+            const pumpe = fenster_von(zeiten.programme);
+            // Nur die gesendeten Tage vergleichen, andere koennen inzwischen an der Pumpe geaendert worden sein
+            if(warten.zeiten !== null && pumpe !== null && Object.keys(warten.zeiten).every(tag => gleiche_zeiten([pumpe[tag]], [warten.zeiten[tag]])))
+            {
+                warten.zeiten = null;
+                zeit_entwurf = null;
+                zeit_meldung("✅ Die Pumpe hat die neuen Zeiten übernommen.");
+            }
+
+            if(JSON.stringify(daten) !== zeiten_stand)
+            {
+                zeiten_stand = JSON.stringify(daten);
+                zeige_zeiten();
+            }
+        }
+
+        function lade_zeiten()
+        {
+            fetch('zeiten.php').then(res => res.json()).then(uebernehme_zeiten).catch(e => console.log("Zeiten nicht lesbar"));
+        }
+        // ENDE Zeitprogramme //cld0010
+
+        // START COP //cld0011
+        const cop_masse = { breite: 360, hoehe: 210, links: 26, rechts: 8, oben: 14, unten: 24 };
+        let cop_daten = null;
+        let cop_tag = "";           // leer = heute
+        let cop_ablese_zeit = null; // vom Finger gewaehlte Zeit in Minuten
+
+        function cop_x(zeit)
+        {
+            const m = cop_masse;
+            return m.links + zeit / 1440 * (m.breite - m.links - m.rechts);
+        }
+
+        function zeichne_cop()
+        {
+            passe_breite_an('cop-bild', cop_masse); //cld0012
+            const m = cop_masse;
+            const boden = m.hoehe - m.unten;
+            const punkte = cop_daten.punkte;
+            const teil = (art, eigenschaften, text) => svg_teil(art, eigenschaften, text, 'cop-bild');
+            const hoechster = Math.max(5, ...punkte.map(punkt => punkt.cop || 0));
+            const y_max = Math.ceil(hoechster) + 1;
+            const y_pos = cop => boden - cop / y_max * (boden - m.oben);
+
+            document.getElementById('cop-bild').textContent = "";
+            punkte.filter(punkt => punkt.warmwasser).forEach(punkt =>
+            {
+                const breite = cop_x(5) - cop_x(0);
+                teil('rect', { class: 'cop-warmwasser', x: cop_x(minuten(punkt.zeit)) - breite, y: m.oben, width: breite, height: boden - m.oben });
+            });
+            for(let cop = 0; cop <= y_max; cop++)
+            {
+                teil('line', { class: 'kurve-gitter', x1: m.links, x2: m.breite - m.rechts, y1: y_pos(cop), y2: y_pos(cop) });
+                teil('text', { class: 'kurve-text', x: m.links - 8, y: y_pos(cop) + 4, 'text-anchor': 'end' }, cop);
+            }
+            for(const stunde of [0, 6, 12, 18, 24])
+            {
+                teil('text', { class: 'kurve-text', x: cop_x(stunde * 60), y: boden + 17, 'text-anchor': 'middle' }, stunde);
+            }
+
+            if(cop_daten.summe.cop !== null)
+            {
+                teil('line', { class: 'kurve-standard', x1: m.links, x2: m.breite - m.rechts, y1: y_pos(cop_daten.summe.cop), y2: y_pos(cop_daten.summe.cop) });
+            }
+
+            // Steht der Verdichter oder fehlen Werte, wird die Linie unterbrochen
+            let stueck = [];
+            let letzte_zeit = null;
+            const zeichne_stueck = () =>
+            {
+                if(stueck.length > 0)
+                {
+                    teil('polyline', { class: 'cop-linie', points: stueck.join(' ') });
+                }
+                stueck = [];
+            };
+            punkte.forEach(punkt =>
+            {
+                const zeit = minuten(punkt.zeit);
+                if(punkt.cop === null || (letzte_zeit !== null && zeit - letzte_zeit > 16))
+                {
+                    zeichne_stueck();
+                }
+                if(punkt.cop !== null)
+                {
+                    stueck.push(cop_x(zeit) + ',' + y_pos(punkt.cop));
+                    letzte_zeit = zeit;
+                }
+            });
+            zeichne_stueck();
+
+            const gewaehlt = cop_punkt_gewaehlt();
+            if(gewaehlt !== null)
+            {
+                const x = cop_x(minuten(gewaehlt.zeit));
+                teil('line', { class: 'kurve-zeiger', x1: x, x2: x, y1: m.oben, y2: boden });
+                if(gewaehlt.cop !== null)
+                {
+                    teil('circle', { class: 'kurve-punkt', cx: x, cy: y_pos(gewaehlt.cop), r: 5 });
+                }
+            }
+            zeige_cop_text(gewaehlt);
+        }
+
+        // Naechster Messpunkt zur angetippten Zeit
+        function cop_punkt_gewaehlt()
+        {
+            if(cop_ablese_zeit === null)
+            {
+                return null;
+            }
+
+            let bester = null;
+            let abstand = 11;
+            cop_daten.punkte.forEach(punkt =>
+            {
+                const neuer_abstand = Math.abs(minuten(punkt.zeit) - cop_ablese_zeit);
+                if(neuer_abstand < abstand)
+                {
+                    bester = punkt;
+                    abstand = neuer_abstand;
+                }
+            });
+            return bester;
+        }
+
+        function zeige_cop_text(gewaehlt)
+        {
+            let text = "Diagramm antippen, um einen Wert abzulesen. Jeder Punkt ist der COP der letzten 30 Minuten.";
+            if(cop_daten.punkte.length === 0)
+            {
+                text = "Für diesen Tag gibt es keine Messwerte.";
+            }
+            else if(gewaehlt !== null)
+            {
+                text = gewaehlt.zeit + " Uhr: ";
+                if(gewaehlt.cop !== null)
+                {
+                    text += "COP " + zahl_text(gewaehlt.cop);
+                }
+                else if(gewaehlt.heizung)
+                {
+                    text += "Heizung läuft, noch zu kurz für einen COP";
+                }
+                else
+                {
+                    text += "Heizung aus";
+                }
+                if(gewaehlt.warmwasser)
+                {
+                    text += ", Warmwasser läuft";
+                }
+                text += ", außen " + zahl_text(gewaehlt.aussen) + " °C";
+            }
+            else if(!cop_daten.punkte.some(punkt => punkt.cop !== null))
+            {
+                text = "Noch kein COP: Die Heizung ist in der gemessenen Zeit nicht lange genug gelaufen.";
+            }
+            document.getElementById('cop-info').innerText = text;
+        }
+
+        function zeige_cop_zahlen(zeitraum, summe)
+        {
+            for(let name of ['cop', 'waerme', 'strom_heizung', 'strom_warmwasser', 'strom_standby'])
+            {
+                let text = "--";
+                if(summe[name] !== null)
+                {
+                    text = zahl_text(summe[name]);
+                }
+                document.getElementById('cop-' + zeitraum + '-' + name).innerText = text;
+            }
+        }
+
+        // START COP auf der Startseite //cld0015
+        // Hat die Heizung heute noch nicht genug gearbeitet, gilt der Wert des Monats
+        function zeige_start_cop(daten)
+        {
+            let name = "COP heute";
+            let cop = daten.summe.cop;
+            if(cop === null && daten.monat.cop !== null)
+            {
+                name = "COP Monat";
+                cop = daten.monat.cop;
+            }
+
+            let text = "--";
+            if(cop !== null)
+            {
+                text = zahl_text(cop);
+            }
+            document.getElementById('start-cop-name').innerText = name;
+            document.getElementById('start-cop').innerText = text;
+        }
+
+        // Ist auf der COP-Seite ein alter Tag offen, braucht die Startseite trotzdem den heutigen
+        function lade_start_cop()
+        {
+            if(cop_tag === "")
+            {
+                return;
+            }
+            fetch('cop.php').then(res => res.json()).then(zeige_start_cop).catch(e => console.log("COP nicht lesbar", e));
+        }
+        // ENDE COP auf der Startseite //cld0015
+
+        // Mittags rechnen, damit die Zeitumstellung keinen Tag verschluckt
+        function tag_verschoben(tag, richtung)
+        {
+            const datum = new Date(tag + 'T12:00:00Z');
+            datum.setUTCDate(datum.getUTCDate() + richtung);
+            return datum.toISOString().slice(0, 10);
+        }
+
+        function uebernehme_cop(daten)
+        {
+            cop_daten = daten;
+            if(daten.tag === daten.heute)
+            {
+                zeige_start_cop(daten); //cld0015
+            }
+            let name = new Date(daten.tag + 'T12:00:00Z').toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+            if(daten.tag === daten.heute)
+            {
+                name = "Heute, " + name;
+            }
+            document.getElementById('cop-tag').innerText = name;
+            document.getElementById('cop-zurueck').disabled = (daten.erster_tag === null || daten.tag <= daten.erster_tag);
+            document.getElementById('cop-vor').disabled = (daten.tag >= daten.heute);
+            zeige_cop_zahlen('tag', daten.summe);
+            zeige_cop_zahlen('monat', daten.monat);
+            zeichne_cop();
+        }
+
+        function lade_cop()
+        {
+            let adresse = 'cop.php';
+            if(cop_tag !== "")
+            {
+                adresse += '?tag=' + cop_tag;
+            }
+            const angefragt = cop_tag;
+            fetch(adresse).then(res => res.json()).then(daten =>
+            {
+                // Beim schnellen Blaettern kann eine alte Antwort spaeter kommen
+                if(angefragt === cop_tag && !daten.fehler)
+                {
+                    uebernehme_cop(daten);
+                }
+            }).catch(e => document.getElementById('cop-info').innerText = "⚠ COP nicht lesbar.");
+        }
+
+        function blaettere_cop(richtung)
+        {
+            cop_tag = tag_verschoben(cop_daten.tag, richtung);
+            if(cop_tag >= cop_daten.heute)
+            {
+                cop_tag = "";
+            }
+            cop_ablese_zeit = null;
+            lade_cop();
+        }
+
+        function cop_beruehrt(ereignis)
+        {
+            if(cop_daten === null)
+            {
+                return;
+            }
+
+            const rahmen = document.getElementById('cop-bild').getBoundingClientRect();
+            const x = (ereignis.clientX - rahmen.left) / rahmen.width * cop_masse.breite;
+            cop_ablese_zeit = (x - cop_x(0)) / (cop_x(1440) - cop_x(0)) * 1440;
+            zeichne_cop();
+        }
+        // ENDE COP //cld0011
+
+        // START Weitere Werte //cld0003
+        function zeige_details(werte)
+        {
+            Object.assign(pumpen_werte, werte); //cld0004
+            kurve_von_pumpe(); //cld0006
+            zeige_absenkung(); //cld0010
+            pruefe_start(); //cld0021
+
+            document.querySelectorAll('[data-wert]').forEach(feld =>
+            {
+                const wert = werte[feld.dataset.wert];
+                if(wert === undefined || wert === null)
+                {
+                    return;
+                }
+
+                const einheit = feld.dataset.einheit;
+                const karte = feld.parentElement;
+                karte.classList.remove('nicht-belegt');
+
+                // Fehlende Fuehler meldet die Pumpe mit -50 oder -100, solche Karten ausblenden
+                if((einheit === "°C" || einheit === "bar") && parseFloat(wert) <= -50)
+                {
+                    karte.classList.add('nicht-belegt');
+                }
+                else if(einheit === "an")
+                {
+                    if(parseFloat(wert) > 0)
+                    {
+                        feld.innerText = "AN";
+                    }
+                    else
+                    {
+                        feld.innerText = "AUS";
+                    }
+                }
+                else
+                {
+                    feld.innerText = (wert_text(feld.dataset.wert, wert) + " " + einheit).trim(); //cld0014
+                }
+            });
+        }
+
+        function zeige_uhr(details)
+        {
+            if(!details.uhr_geprueft)
+            {
+                return;
+            }
+
+            let text = "Pumpenuhr geprüft am " + details.uhr_geprueft;
+            if(details.uhr_abweichung === null)
+            {
+                text += ", nicht lesbar";
+            }
+            else
+            {
+                text += ", Abweichung " + details.uhr_abweichung + " s";
+            }
+            if(details.uhr_gestellt)
+            {
+                text += ", neu gestellt";
+            }
+            document.getElementById('uhr-info').innerText = text;
+        }
+
+        function lade_details()
+        {
+            fetch('details.json?' + new Date().getTime()).then(res => res.json()).then(details =>
+            {
+                zeige_details(details.werte);
+                zeige_uhr(details);
+            }).catch(e => console.log("Details noch nicht vorhanden"));
+        }
+        // ENDE Weitere Werte //cld0003
+
         function updateData() 
         {
             fetch('live_data.json?' + new Date().getTime()).then(res => res.json()).then(data => 
@@ -382,15 +3111,24 @@
                 for (let key in data) 
                 {
                     let val = data[key]; if (val === undefined || val === null) continue;
-                    let txtEl = document.getElementById('val-' + key); if (txtEl) txtEl.innerText = val;
+                    let txtEl = document.getElementById('val-' + key); if (txtEl) txtEl.innerText = wert_text(key, val); //cld0014
                     if (key === "Betriebsart") document.getElementById('text-Betriebsart').innerText = modusNamen[val] || val;
-                    if (key === "Stoerung")
+                    // START Stoerung: eigene Anzeige, weil AKTIV in Gruen hier falsch waere //cld0001
+                    if(key === "Stoerung")
                     {
-                        const stoerEl = document.getElementById('text-Stoerung');
-                        const aktiv = parseFloat(val) > 0;
-                        stoerEl.innerText = aktiv ? "STÖRUNG" : "KEINE";
-                        stoerEl.classList.toggle('stoerung', aktiv);
+                        const stoerung_feld = document.getElementById('text-Stoerung');
+                        if(parseFloat(val) > 0)
+                        {
+                            stoerung_feld.innerText = "STÖRUNG";
+                            stoerung_feld.classList.add('stoerung');
+                        }
+                        else
+                        {
+                            stoerung_feld.innerText = "KEINE";
+                            stoerung_feld.classList.remove('stoerung');
+                        }
                     }
+                    // ENDE Stoerung //cld0001
                     let statEl = document.getElementById('stat-' + key);
                     if (statEl) 
                     { 
@@ -403,6 +3141,12 @@
                             statEl.innerText = "AUS"; statEl.classList.remove('active'); 
                         } 
                     }
+                }
+
+                zeige_details(data); //cld0003
+                if(warten.zeiten !== null) //cld0010
+                {
+                    lade_zeiten();
                 }
 
                 if (data.letzte_aktualisierung) 
@@ -464,27 +3208,37 @@
 
         // Intervalle
         setInterval(updateData, 5000);
+        setInterval(lade_details, 60000); //cld0003
+        setInterval(lade_zeiten, 60000); //cld0010
+        setInterval(lade_cop, 300000); //cld0011
+        setInterval(lade_start_cop, 300000); //cld0015
         setInterval(pixelShift, 60000); //Pixel shift alle 60Sekunden
         setInterval(updateBurnInTimer, 1000); //Burn in Protection Timer Start  (Zeit wird über initTime Var gesetzt)
 
         updateData();
+        lade_details(); //cld0003
+        document.getElementById('heizkurve-bild').addEventListener('click', kurve_beruehrt); //cld0004
+        // START Punkte ziehen //cld0008
+        document.querySelectorAll('.kurve-griff').forEach((griff, nummer) =>
+        {
+            // Sonst haelt das Handy das Ziehen fuer Scrollen und bricht es ab. Neben den Punkten bleibt Wischen moeglich
+            griff.addEventListener('touchstart', halte_seite_fest, { passive: false }); //cld0022
+            griff.addEventListener('touchmove', halte_seite_fest, { passive: false }); //cld0022
+            griff.addEventListener('pointerdown', ereignis => ziehen_start(ereignis, nummer));
+            griff.addEventListener('pointermove', ereignis => ziehen_bewegt(ereignis, nummer));
+            griff.addEventListener('pointerup', ziehen_ende);
+            griff.addEventListener('pointercancel', ziehen_ende);
+            griff.addEventListener('click', kurve_gesperrt); //cld0022
+        });
+        // ENDE Punkte ziehen //cld0008
+        document.getElementById('seiten').addEventListener('scroll', markiere_seite); //cld0005
+        window.addEventListener('resize', zeichne_diagramme_neu); //cld0012
+        lade_standard(); //cld0006
+        lade_zeiten(); //cld0010
+        document.getElementById('cop-bild').addEventListener('click', cop_beruehrt); //cld0011
+        lade_cop(); //cld0011
 
-        document.getElementById('cmdForm').onsubmit = function() 
-        { 
-            const info = document.getElementById('info-box'); info.style.display = 'block';
-            setTimeout(() => 
-            { 
-                info.style.display = 'none'; 
-                this.reset(); 
-                currentModusIdx = 0; 
-                document.getElementById('modusVal').value = ""; 
-
-                const txtEl = document.getElementById('modusText');
-                txtEl.value = "-- Keine Änderung --"; 
-                txtEl.style.color = "#94a3b8"; // Wieder auf Grau setzen
-            }, 2500);
-            
-        };
+        document.getElementById('cmdForm').addEventListener('submit', sende_start); //cld0021
     </script>
 </body>
 </html>

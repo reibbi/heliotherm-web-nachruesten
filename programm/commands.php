@@ -1,7 +1,12 @@
 <?php
 /*
     History:
-    31122026    Grenzwerte: Werte ausserhalb des erlaubten Bereichs werden abgelehnt (HTTP 400).
+    31122026    claude: Absenktemperatur (absenk, -10 bis -1) und Aufheiztemperatur (aufheiz, 1 bis 10) einstellbar (cld0005)
+    31122026    claude: Warmwasser und Heizkreis Soll auch mit Kommawerten und einstelligen Werten, vorher war
+                die Pruefsumme dafuer falsch (cld0004)
+    31122026    claude: Heizkurve einstellbar mit kurve_warm (+18), kurve_null (0) und kurve_kalt (-15 Grad aussen) (cld0003)
+    31122026    claude: Mit Befehl wird websocket_neu.php im Kurzlauf gestartet, damit die Rueckmeldung sofort kommt (cld0002)
+    31122026    claude: Grenzwerte, Werte ausserhalb des erlaubten Bereichs werden mit HTTP 400 abgelehnt (cld0001)
     Befehlsgabe aus Loxone heraus steuern! Es werden Textfiles für die Befehle geschrieben, welche das Programm websocket.php liest
     21012026    Angepasst, websocket wird nach befehl sofort getriggert.
     26.10.2024 HKR Soll Temperatur erg.
@@ -13,6 +18,11 @@ $wwmax   = (isset($_GET['wwmax'])   ? $_GET['wwmax'] : "");   // Warmwasser maxi
 $wwmin   = (isset($_GET['wwmin'])   ? $_GET['wwmin'] : "");   // Warmwasser minimum setzen
 $modus   = (isset($_GET['modus'])   ? $_GET['modus'] : "");
 $hkrsoll = (isset($_GET['hkrsoll']) ? $_GET['hkrsoll'] : "");
+$kurve_warm = (isset($_GET['kurve_warm']) ? $_GET['kurve_warm'] : ""); //cld0003
+$kurve_null = (isset($_GET['kurve_null']) ? $_GET['kurve_null'] : ""); //cld0003
+$kurve_kalt = (isset($_GET['kurve_kalt']) ? $_GET['kurve_kalt'] : ""); //cld0003
+$absenk  = (isset($_GET['absenk'])  ? $_GET['absenk'] : "");  //cld0005
+$aufheiz = (isset($_GET['aufheiz']) ? $_GET['aufheiz'] : ""); //cld0005
 
 $base_dir   = __DIR__;
 $befehl_dir = $base_dir . "/befehle";
@@ -44,87 +54,91 @@ function crcCalc($string, $isbefehl)
     return dechex($crc);
 }
 
-// Erlaubte Bereiche (laut Datenpunkt-Liste in websocket_neu.php)
-$grenzen = [
+// START Grenzwerte: schuetzt die Heizung vor Tippfehlern und falschen Aufrufen //cld0001
+// Bereiche stammen aus der Datenpunkt-Liste in websocket_neu.php
+$grenzen =
+[
     'wwmax'   => [10, 75],
     'wwmin'   => [5, 45],
     'hkrsoll' => [10, 25],
     'modus'   => [0, 7],
+    // Die Pumpe liesse mehr zu, aber ueber 40 Grad Ruecklauf ist ihr eigener Hoechstwert (HKR RLT_max) //cld0003
+    'kurve_warm' => [15, 40], //cld0003
+    'kurve_null' => [20, 40], //cld0003
+    'kurve_kalt' => [25, 40], //cld0003
+    'absenk'  => [-10, -1], //cld0005
+    'aufheiz' => [1, 10], //cld0005
 ];
 $fehler = [];
 
-// Leer = keine Aenderung. Ungueltige Werte werden gemeldet und nicht gesendet.
-function pruefeWert($name, $wert)
+// Leer bedeutet "keine Aenderung" und ist deshalb kein Fehler
+function pruefe_wert($name, $wert)
 {
     global $grenzen, $fehler;
 
-    if (!is_string($wert))
+    if(!is_string($wert))
     {
-        $fehler[] = "$name: ungueltiger Wert";
+        $fehler[] = $name . ": ungueltiger Wert";
         return "";
     }
-    $wert = trim($wert);
-    if ($wert === "") return "";
 
-    [$min, $max] = $grenzen[$name];
-    // Modus nur als ganze Zahl, sonst Zahl mit optionalen Nachkommastellen (kein 1e3 usw.)
-    $muster = ($name === 'modus') ? '/^\d$/D' : '/^\d+(\.\d+)?$/D';
-    if (!preg_match($muster, $wert) || $wert < $min || $wert > $max)
+    $wert = trim($wert);
+    if($wert === "")
     {
-        $fehler[] = "$name: erlaubt ist $min bis $max";
         return "";
     }
+
+    $minimum = $grenzen[$name][0];
+    $maximum = $grenzen[$name][1];
+
+    // Schreibweisen wie 1e3 wuerde is_numeric erlauben, die Pumpe versteht sie aber nicht
+    $muster = '/^\d+(\.\d+)?$/D';
+    if($name === 'modus')
+    {
+        $muster = '/^\d$/D';
+    }
+    // Die Pumpe kennt hier nur ganze Grade //cld0005
+    if($name === 'absenk' || $name === 'aufheiz')
+    {
+        $muster = '/^-?\d+$/D';
+    }
+
+    if(!preg_match($muster, $wert) || $wert < $minimum || $wert > $maximum)
+    {
+        $fehler[] = $name . ": erlaubt ist " . $minimum . " bis " . $maximum;
+        return "";
+    }
+
     return $wert;
 }
 
-$wwmax   = pruefeWert('wwmax', $wwmax);
-$wwmin   = pruefeWert('wwmin', $wwmin);
-$hkrsoll = pruefeWert('hkrsoll', $hkrsoll);
-$modus   = pruefeWert('modus', $modus);
+$wwmax   = pruefe_wert('wwmax', $wwmax);
+$wwmin   = pruefe_wert('wwmin', $wwmin);
+$hkrsoll = pruefe_wert('hkrsoll', $hkrsoll);
+$modus   = pruefe_wert('modus', $modus);
+$kurve_warm = pruefe_wert('kurve_warm', $kurve_warm); //cld0003
+$kurve_null = pruefe_wert('kurve_null', $kurve_null); //cld0003
+$kurve_kalt = pruefe_wert('kurve_kalt', $kurve_kalt); //cld0003
+$absenk  = pruefe_wert('absenk', $absenk);   //cld0005
+$aufheiz = pruefe_wert('aufheiz', $aufheiz); //cld0005
+// ENDE Grenzwerte //cld0001
 
 // --- WW MAX ---
-if (is_numeric($wwmax))
+if($wwmax !== "" && lege_befehl_ab('wwmax', 83, $wwmax)) //cld0004
 {
-    $wwtext_middle = "SP,NR=83,VAL=" . $wwmax . ";";
-    $wwtext_front  = "02FDD0E00100007E";
-    $wwhex_nocrc   = $wwtext_front . bin2hex($wwtext_middle);
-    $crc           = crcCalc($wwhex_nocrc, 1);
-    $hex_crc       = strtoupper($wwhex_nocrc . $crc);
-    
-    if (file_put_contents($befehl_dir . "/wwmax.txt", $hex_crc))
-    {
-        $trigger_websocket = true;
-    }
+    $trigger_websocket = true;
 }
 
 // --- WW MIN ---
-if (is_numeric($wwmin))
+if($wwmin !== "" && lege_befehl_ab('wwmin', 85, $wwmin)) //cld0004
 {
-    $wwtext_middle = "SP,NR=85,VAL=" . $wwmin . ";";
-    $wwtext_front  = "02FDD0E00100007E";
-    $wwhex_nocrc   = $wwtext_front . bin2hex($wwtext_middle);
-    $crc           = crcCalc($wwhex_nocrc, 1);
-    $hex_crc       = strtoupper($wwhex_nocrc . $crc);
-    
-    if (file_put_contents($befehl_dir . "/wwmin.txt", $hex_crc))
-    {
-        $trigger_websocket = true;
-    }
+    $trigger_websocket = true;
 }
 
 // --- HKR SOLL ---
-if (is_numeric($hkrsoll))
+if($hkrsoll !== "" && lege_befehl_ab('hkrsoll', 69, $hkrsoll)) //cld0004
 {
-    $wwtext_middle = "SP,NR=69,VAL=" . $hkrsoll . ";";
-    $wwtext_front  = "02FDD0E00100007E";
-    $wwhex_nocrc   = $wwtext_front . bin2hex($wwtext_middle);
-    $crc           = crcCalc($wwhex_nocrc, 1);
-    $hex_crc       = strtoupper($wwhex_nocrc . $crc);
-    
-    if (file_put_contents($befehl_dir . "/hkrsoll.txt", $hex_crc))
-    {
-        $trigger_websocket = true;
-    }
+    $trigger_websocket = true;
 }
 
 // --- MODUS (angepasst an commands_alt.php) ---
@@ -142,21 +156,60 @@ if (mb_strlen($modus) > 0 && is_numeric($modus))
     }
 }
 
+// START Heizkurve //cld0003
+function lege_befehl_ab($name, $nummer, $wert)
+{
+    global $befehl_dir;
+
+    // Die Laenge gehoert zur Pruefsumme. Der alte feste Kopf 02FDD0E00100007E passte nur bei zweistelligen ganzen
+    // Zahlen, Werte wie 23.5 lehnt die Pumpe damit ab (ERR,CHECKSUM)
+    $text = "SP,NR=" . $nummer . ",VAL=" . $wert . ";";
+    $hex = "02FDD0E00000" . sprintf("%02X", strlen($text) + 1) . "7E" . bin2hex($text);
+    // Einstellige Pruefsummen brauchen eine fuehrende Null, sonst ist der Befehl ungueltig
+    $hex .= str_pad(crcCalc($hex, 0), 2, "0", STR_PAD_LEFT);
+
+    return file_put_contents($befehl_dir . "/" . $name . ".txt", strtoupper($hex)) !== false;
+}
+
+$weitere_befehle =
+[
+    'kurve_warm' => [80, $kurve_warm],
+    'kurve_null' => [81, $kurve_null],
+    'kurve_kalt' => [82, $kurve_kalt],
+    'aufheiz' => [71, $aufheiz], //cld0005
+    'absenk'  => [72, $absenk],  //cld0005
+];
+foreach($weitere_befehle as $name => $befehl)
+{
+    if($befehl[1] !== "" && lege_befehl_ab($name, $befehl[0], $befehl[1]))
+    {
+        $trigger_websocket = true;
+    }
+}
+// ENDE Heizkurve //cld0003
+
 // Triggerung der websocket_neu.php im Hintergrund
 if (1)//$trigger_websocket)
 {
-    // Mit Befehl: Kurzlauf (nur senden und diesen Wert zuruecklesen), sonst komplette Abfrage
-    $modus_arg = $trigger_websocket ? " kurz" : "";
-    $cmd = "/usr/bin/php " . $base_dir . "/websocket_neu.php" . $modus_arg . " > /dev/null 2>&1 &";
+    // START Kurzlauf: ohne Befehl bleibt es bei der kompletten Abfrage //cld0002
+    $lauf_art = "";
+    if($trigger_websocket)
+    {
+        $lauf_art = " kurz";
+    }
+    $cmd = "/usr/bin/php " . $base_dir . "/websocket_neu.php" . $lauf_art . " > /dev/null 2>&1 &";
+    // ENDE Kurzlauf //cld0002
     exec($cmd);
-    if ($fehler)
+    // START Rueckmeldung: abgelehnte Werte sichtbar machen //cld0001
+    if($fehler)
     {
         http_response_code(400);
-        echo "Abgelehnt: " . implode("; ", $fehler);
+        echo "Abgelehnt: " . htmlspecialchars(implode("; ", $fehler), ENT_QUOTES, 'UTF-8');
     }
     else
     {
         echo "Befehl gesendet und Abfrage gestartet.";
     }
+    // ENDE Rueckmeldung //cld0001
 }
 ?>

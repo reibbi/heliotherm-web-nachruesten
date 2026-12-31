@@ -3,8 +3,20 @@
  * Heliotherm Komplett-Steuerung (CLI Version)
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
- 31122026 Kurzlauf: "php websocket_neu.php kurz" sendet nur wartende Befehle, liest nur diese Werte zurueck und meldet sie sofort an Loxone.
-          Laeuft gerade die normale Abfrage, schiebt diese neue Befehle zwischen zwei Werten ein (immer nur eine Verbindung zur Pumpe).
+ History:
+ 31122026    claude: Strom vom Shelly und Waerme fuer den COP mitschreiben, Adresse oben einstellbar (cld0012)
+ 31122026    claude: Zeitprogramme der Pumpe lesen (stuendlich) und schreiben, Befehle fuer Absenk- und Aufheiztemperatur (cld0011)
+ 31122026    claude: Befehle fuer die drei Punkte der Heizkurve (cld0010)
+ 31122026    claude: Pumpenuhr wird einmal am Tag geprueft und nur bei mehr als 2 Minuten Abweichung gestellt (cld0009)
+ 31122026    claude: Weitere Werte der Pumpe fuer die Website (details.json) und fuer Loxone in eigenen UDP-Paketen (cld0008)
+ 31122026    claude: Messwerte werden mit MR gesammelt statt einzeln gelesen, dadurch ist die Abfrage kuerzer (cld0007)
+ 31122026    claude: Auch der Kurzlauf sendet letzte_aktualisierung an Loxone mit (cld0006)
+ 31122026    claude: Zeitstempel letzte_aktualisierung stimmt jetzt auch in der Sommerzeit, vorher 1 Stunde zu frueh (cld0005)
+ 31122026    claude: Sperrdatei bleibt liegen und gestartete Laeufe warten kurz, damit nie zwei Verbindungen zur Pumpe offen sind (cld0004)
+ 31122026    claude: Kurzlauf "php websocket_neu.php kurz" sendet nur wartende Befehle, liest nur diese Werte zurueck
+             und meldet sie mit Befehl_OK sofort an Loxone. Eine laufende Abfrage schiebt neue Befehle ein (cld0003)
+ 31122026    claude: Befehle werden erst nach einer Antwort der Pumpe geloescht und verfallen nach 15 Minuten (cld0002)
+ 31122026    claude: Abfrage der Stoerung korrigiert, MP statt SP (cld0001)
  21012026 websocket Programm nun vollständig in php kein scripting mehr, also kann es überall ausgeführt werden! /Programmaufruf alle 5min geändert, da die Befehle sowieso sofort getriggert werden.
  
  //Hex Datenpunkte
@@ -24,7 +36,7 @@
         read_array.push('02FDD0E000000A7E4D502C4E523D32323BB0'); //MP,NR=22; Status Heizkreispumpe (Bool 0/1), NAME=Heizkreispumpe
         read_array.push('02FDD0E000000A7E4D502C4E523D32343BBA'); //MP,NR=24; Status Energiequelle Pumpe (Ventilator) (Bool 0/1), NAME=EQ Pumpe (Ventilator)
         read_array.push('02FDD0E000000A7E4D502C4E523D32353BB9'); //MP,NR=25; Status Warmwasservorrang (Bool 0/1), NAME=Warmwasservorrang
-        read_array.push('02FDD0E000000A7E4D502C4E523D33313BB6'); //MP,NR=31; Status Stoerung (Bool 0/1), NAME=Stoerung
+        read_array.push('02FDD0E000000A7E4D502C4E523D33313BB6'); //MP,NR=31; Status Stoerung (Bool 0/1), NAME=Stoerung //cld0001
         read_array.push('02FDD0E000000A7E4D502C4E523D35303BBF'); //MP,NR=50; Status Frischwasserpumpe (Int 0/100), NAME=Frischwasserpumpe
         read_array.push('02FDD0E000000A7E4D502C4E523D35323BB9'); // MP,NR=52; Energiezaehlung Heizung Energieoutput (kWh) (0/12157522), NAME=WMZ_Heizung (kWh)
         read_array.push('02FDD0E000000A7E4D502C4E523D35333BBA'); // MP,NR=53; Energiezaehlung Heizung Energieinput (kWh) (0/12157522), NAME=Stromz_Heizung (kWh)
@@ -116,184 +128,715 @@ $websocketip = "waermepumpe.local";
 $websockport = "4001";
 $loxurl      = "loxone.local";
 $loxurlport  = "1245";
+$shelly_adresse  = "shelly.local"; // Shelly 3EM, leer = kein COP //cld0012
+$warmwasser_watt = 600; // Startwert fuer die Leistung der Warmwasser-Waermepumpe, wird im Betrieb genauer gelernt //cld0012
 $base_dir    = __DIR__;
 $max_retries = 3; 
 $delay_us    = 100000; // 100ms (Stabilster Wert für serielle Kommunikation)
-$befehl_max_alter = 900; // Sekunden: aeltere, nie zugestellte Befehle verfallen
-$kurzlauf    = (($argv[1] ?? "") === "kurz");
+$befehl_max_alter = 900; // Sekunden: damit nicht Stunden spaeter ein alter Befehl etwas umschaltet //cld0002
+$kurzlauf    = (isset($argv[1]) && $argv[1] === "kurz"); //cld0003
 
 // --- 0. Instanz-Check (Locking) ---
-// Die Sperrdatei bleibt absichtlich liegen: wuerde sie geloescht, koennten zwei Laeufe gleichzeitig starten.
+// START Sperre: die Datei bleibt liegen, sonst koennten zwei Laeufe gleichzeitig starten //cld0004
 $f_lock = fopen($base_dir . "/script.lock", "c");
-if (!$f_lock)
+if(!$f_lock)
 {
     exit("Abbruch: Sperrdatei nicht beschreibbar.\n");
 }
 
-$warte_bis = microtime(true) + ($kurzlauf ? 30 : 5);
-while (!flock($f_lock, LOCK_EX | LOCK_NB))
+// Der Kurzlauf wartet laenger, damit kein Befehl bis zum naechsten Cronlauf liegen bleibt
+$wartezeit = 5;
+if($kurzlauf)
 {
-    if (microtime(true) > $warte_bis) exit("Abbruch: Script laeuft bereits.\n");
+    $wartezeit = 30;
+}
+
+$warte_bis = microtime(true) + $wartezeit;
+while(!flock($f_lock, LOCK_EX | LOCK_NB))
+{
+    if(microtime(true) > $warte_bis)
+    {
+        exit("Abbruch: Script laeuft bereits.\n");
+    }
     usleep(100000);
 }
+// ENDE Sperre //cld0004
 
 // --- 1. Befehls-Logik ---
 $befehl_dir = $base_dir . "/befehle";
-$befehl_fehler = false; // true: ein Befehl wurde gesendet, aber nicht beantwortet
+$befehl_fehler = false; // true: ein Befehl wurde gesendet, aber nicht beantwortet //cld0003
 
-// Alle wartenden Befehle laden: Dateiname => Hex-Befehl
+// START Befehle laden und erst nach dem Senden loeschen //cld0002
+// Rueckgabe: Dateiname => Hex-Befehl
 function lade_befehle()
 {
     global $befehl_dir, $befehl_max_alter;
     $befehle = [];
     clearstatcache();
 
-    foreach (["wwmax.txt", "wwmin.txt", "hkrsoll.txt", "modus.txt"] as $datei)
+    $dateien = ["wwmax.txt", "wwmin.txt", "hkrsoll.txt", "modus.txt", "kurve_warm.txt", "kurve_null.txt", "kurve_kalt.txt"]; //cld0010
+    $dateien = array_merge($dateien, ["absenk.txt", "aufheiz.txt"]); //cld0011
+    foreach($dateien as $datei) //cld0010
     {
         $pfad = $befehl_dir . "/" . $datei;
-        if (!file_exists($pfad)) continue;
+        if(!file_exists($pfad))
+        {
+            continue;
+        }
 
+        // Leere Datei wird evtl. gerade geschrieben, der naechste Durchgang holt sie
         $hex = preg_replace('/\s+/', '', file_get_contents($pfad));
-        if ($hex === "") continue; // wird evtl. gerade geschrieben, naechster Durchgang holt ihn
+        if($hex === "")
+        {
+            continue;
+        }
 
-        if (!ctype_xdigit($hex) || strlen($hex) % 2 !== 0)
+        if(!ctype_xdigit($hex) || strlen($hex) % 2 !== 0)
         {
             echo "Ungueltiger Befehl verworfen: $datei\n";
             unlink($pfad);
             continue;
         }
-        if (time() - filemtime($pfad) > $befehl_max_alter)
+
+        if(time() - filemtime($pfad) > $befehl_max_alter)
         {
             echo "Befehl zu alt, verworfen: $datei\n";
             unlink($pfad);
             continue;
         }
+
         $befehle[$datei] = $hex;
     }
+
     return $befehle;
 }
 
-// Erst nach dem Senden aufrufen. Wurde inzwischen ein neuer Wert abgelegt, bleibt dieser stehen.
-function befehl_erledigt($pfad, $hex)
+// Wurde inzwischen ein neuer Wert abgelegt, bleibt die Datei stehen
+function befehl_erledigt($datei, $hex)
 {
-    if (file_exists($pfad) && preg_replace('/\s+/', '', file_get_contents($pfad)) === $hex)
+    global $befehl_dir;
+    $pfad = $befehl_dir . "/" . $datei;
+
+    if(file_exists($pfad) && preg_replace('/\s+/', '', file_get_contents($pfad)) === $hex)
     {
         unlink($pfad);
     }
 }
+// ENDE Befehle laden und erst nach dem Senden loeschen //cld0002
 
-// Name und Wert aus einer Antwort der Pumpe holen, null wenn keine Zahl enthalten ist
-function parse_antwort($bin_data)
+// START Loxone-Zeit //cld0005
+// Loxone zaehlt Sekunden seit 1.1.2009 in Ortszeit, daher Zeitzone samt Sommerzeit dazurechnen
+function hole_loxone_zeit()
 {
-    $name = $value = "";
-    foreach (explode(",", $bin_data) as $temp)
+    $jetzt = time();
+    return $jetzt + (int)date('Z', $jetzt) - gmmktime(0, 0, 0, 1, 1, 2009);
+}
+// ENDE Loxone-Zeit //cld0005
+
+// START Kurzlauf-Funktionen //cld0003
+// Name und Wert aus einer Antwort der Pumpe holen, null wenn keine Zahl enthalten ist
+function zerlege_antwort($antwort)
+{
+    $name = "";
+    $wert = "";
+
+    foreach(explode(",", $antwort) as $teil)
     {
-        if (str_contains($temp, "NAME=")) $name = mb_substr($temp, strpos($temp, "NAME=") + 5);
-        if (str_contains($temp, "VAL="))  $value = mb_substr($temp, strpos($temp, "VAL=") + 4);
+        if(str_contains($teil, "NAME="))
+        {
+            $name = mb_substr($teil, strpos($teil, "NAME=") + 5);
+        }
+        if(str_contains($teil, "VAL="))
+        {
+            $wert = mb_substr($teil, strpos($teil, "VAL=") + 4);
+        }
     }
-    $value = preg_replace('/[^0-9\.\-]/', '', $value);
-    return ($name !== "" && is_numeric($value)) ? [$name, $value] : null;
+
+    $wert = preg_replace('/[^0-9\.\-]/', '', $wert);
+    if($name === "" || !is_numeric($wert))
+    {
+        return null;
+    }
+
+    return ['name' => $name, 'wert' => $wert];
 }
 
 function sende_loxone($json)
 {
     global $loxurl, $loxurlport;
+
     $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
-    if (!$sock) return;
+    if(!$sock)
+    {
+        return;
+    }
+
     socket_sendto($sock, $json, strlen($json), 0, $loxurl, (int)$loxurlport);
     socket_close($sock);
     echo "An Loxone gesendet: $json\n";
 }
 
-// Leseabfrage fuer einen SP-Datenpunkt bauen
-function lese_frame($nr)
-{
-    $text = "SP,NR=" . $nr . ";";
-    $bin  = hex2bin("02FDD0E00000") . chr(strlen($text) + 1) . chr(0x7E) . $text;
-    $crc  = 0;
-    foreach (str_split($bin) as $z)
-    {
-        $crc ^= ord($z);
-        $crc ^= (ord($z) << 1) & 0xFF;
-    }
-    return $bin . chr($crc);
-}
-
 // Einen Wert in live_data.json austauschen, damit die Website ihn sofort zeigt
-function aktualisiere_live($name, $value)
+function ersetze_live_wert($name, $wert)
 {
     global $base_dir;
-    $datei = $base_dir . "/live_data.json";
-    $alt = @file_get_contents($datei);
-    if (!$alt) return;
-    $neu = preg_replace_callback('/("' . preg_quote($name, '/') . '":)[-0-9.]+/', fn($m) => $m[1] . $value, $alt, 1);
-    if ($neu && $neu !== $alt) file_put_contents($datei, $neu);
+    $pfad = $base_dir . "/live_data.json";
+
+    if(!file_exists($pfad))
+    {
+        return;
+    }
+
+    // Nur den Text tauschen: json_encode wuerde Zahlen wie 43.60 anders schreiben
+    $json_alt = file_get_contents($pfad);
+    $suche    = '/("' . preg_quote($name, '/') . '":)[-0-9.]+/';
+    $json_neu = preg_replace($suche, '${1}' . $wert, $json_alt, 1);
+
+    if($json_neu && $json_neu !== $json_alt)
+    {
+        file_put_contents($pfad, $json_neu);
+    }
 }
 
-// Wartende Befehle senden, jeweils nur diesen Wert zuruecklesen und sofort an Loxone melden.
-// $versucht: in dieser Verbindung schon gesendete Befehle (nicht endlos wiederholen).
-// Rueckgabe: empfangene Antworten (hex), oder false bei Verbindungsfehler
+// START Anfrage bauen //cld0007
+// Aus Text wie "SP,NR=83;" den fertigen Befehl mit Laenge und Pruefsumme machen
+function baue_anfrage($text)
+{
+    $anfrage    = hex2bin("02FDD0E00000") . chr(strlen($text) + 1) . "~" . $text;
+    $pruefsumme = 0;
+
+    foreach(str_split($anfrage) as $zeichen)
+    {
+        $pruefsumme ^= ord($zeichen);
+        $pruefsumme ^= (ord($zeichen) << 1) & 0xFF;
+    }
+
+    return $anfrage . chr($pruefsumme);
+}
+// ENDE Anfrage bauen //cld0007
+
+// Genau einen Datenpunkt lesen ($typ ist SP oder MP).
+// Rueckgabe: null wenn keine passende Antwort kommt, false bei Verbindungsfehler.
+// $antworten sammelt alles Empfangene, auch verspaetete Antworten auf fruehere Abfragen.
+function lese_einzelwert($sp, $typ, $nummer, &$antworten) //cld0007
+{
+    global $delay_us;
+
+    if(ws_send_frame($sp, baue_anfrage($typ . ",NR=" . $nummer . ";")) === false) //cld0007
+    {
+        return false;
+    }
+    usleep($delay_us);
+
+    for($versuch = 0; $versuch < 4; $versuch++)
+    {
+        $antwort = ws_receive_frame($sp);
+        if(!$antwort)
+        {
+            return null;
+        }
+
+        $antworten[] = bin2hex($antwort);
+        if(preg_match('/' . $typ . ',NR=' . $nummer . '[,;]/', $antwort)) //cld0007
+        {
+            return zerlege_antwort($antwort);
+        }
+
+        // Unbekannte Nummer: nicht auf weitere Antworten warten //cld0007
+        if(str_contains($antwort, "ERR,"))
+        {
+            return null;
+        }
+    }
+
+    return null;
+}
+
+// START Mehrere Messwerte auf einmal lesen //cld0007
+// $namen: Nummer => Name. Rueckgabe: Name => Wert, false bei Verbindungsfehler
+function lese_messwerte($sp, $namen)
+{
+    global $delay_us;
+    $gelesen = [];
+
+    // Kleine Pakete, weil sehr lange Antworten abgeschnitten werden
+    foreach(array_chunk(array_keys($namen), 25) as $paket)
+    {
+        if(ws_send_frame($sp, baue_anfrage("MR," . implode(",", $paket) . ";")) === false)
+        {
+            return false;
+        }
+        usleep($delay_us);
+
+        // Die Antwort kann auf mehrere Teile verteilt sein
+        $text   = "";
+        $fehlen = $paket;
+        for($teil = 0; $teil < 10 && $fehlen; $teil++)
+        {
+            $antwort = ws_receive_frame($sp);
+            if(!$antwort)
+            {
+                break;
+            }
+
+            // Kennt die Pumpe MR nicht, sofort einzeln weiterlesen statt zu warten
+            if(str_contains($antwort, "ERR,"))
+            {
+                break;
+            }
+
+            $text .= $antwort;
+            preg_match_all('/MA,(\d+),(-?[0-9.]+),\d+;/', $text, $treffer, PREG_SET_ORDER);
+            foreach($treffer as $eintrag)
+            {
+                $gelesen[(int)$eintrag[1]] = $eintrag[2];
+            }
+            $fehlen = array_diff($paket, array_keys($gelesen));
+        }
+    }
+
+    // Was fehlt, wie frueher einzeln holen. Beim ersten Fehlschlag aufhoeren, sonst dauert der Lauf zu lange
+    $werte = [];
+    $einzeln_moeglich = true;
+    foreach($namen as $nummer => $name)
+    {
+        if(isset($gelesen[$nummer]))
+        {
+            $werte[$name] = $gelesen[$nummer];
+            continue;
+        }
+        if(!$einzeln_moeglich)
+        {
+            continue;
+        }
+
+        $antworten = [];
+        $einzelwert = lese_einzelwert($sp, "MP", $nummer, $antworten);
+        if($einzelwert === false)
+        {
+            return false;
+        }
+        if($einzelwert === null)
+        {
+            $einzeln_moeglich = false;
+            continue;
+        }
+        $werte[$name] = $einzelwert['wert'];
+    }
+
+    return $werte;
+}
+// ENDE Mehrere Messwerte auf einmal lesen //cld0007
+
+// START Weitere Werte fuer Website und Loxone lesen und senden //cld0008
+// Eigene Pakete, weil ein einziges grosses Paket im Netz zerteilt werden muesste
+function sende_details_loxone($werte)
+{
+    $text = "";
+    foreach($werte as $name => $wert)
+    {
+        $eintrag = '"' . $name . '":' . $wert;
+        if($text !== "" && strlen($text) + strlen($eintrag) > 1200)
+        {
+            sende_loxone("{" . $text . "}");
+            $text = "";
+        }
+        if($text !== "")
+        {
+            $text .= ",";
+        }
+        $text .= $eintrag;
+    }
+
+    if($text !== "")
+    {
+        sende_loxone("{" . $text . "}");
+    }
+}
+
+function lade_details()
+{
+    global $base_dir;
+    $details = [];
+    $pfad = $base_dir . "/details.json";
+
+    if(file_exists($pfad))
+    {
+        $details = json_decode(file_get_contents($pfad), true);
+    }
+    if(!is_array($details) || !isset($details['werte']))
+    {
+        $details = ['werte' => []];
+    }
+
+    return $details;
+}
+
+// Das Paket dieser Minute lesen. Fehlende Werte sind nicht schlimm, der alte Stand bleibt dann stehen
+function lese_detail_paket($sp, $details)
+{
+    global $sp_details, $detail_pakete;
+
+    $pakete = array_chunk($sp_details, (int)ceil(count($sp_details) / $detail_pakete));
+    $nummer_paket = (int)date('i') % $detail_pakete;
+    if(!isset($pakete[$nummer_paket]))
+    {
+        return $details;
+    }
+
+    foreach($pakete[$nummer_paket] as $nummer)
+    {
+        $antworten = [];
+        $einzelwert = lese_einzelwert($sp, "SP", $nummer, $antworten);
+        if(!$einzelwert)
+        {
+            break;
+        }
+        $details['werte'][$einzelwert['name']] = $einzelwert['wert'];
+    }
+
+    return $details;
+}
+// ENDE Weitere Werte fuer Website und Loxone lesen und senden //cld0008
+
+// START Zeitprogramme //cld0011
+// Nummern der Pumpe: 0 = Warmwasser, 1 = Zirkulationspumpe, 2 = Heizung
+$zeit_programme = [2, 0, 1];
+
+// Rueckgabe: Tag (0 = Montag) => 7 Abschnitte [Zustand, Beginn, Ende], null wenn unvollstaendig, false bei Verbindungsfehler
+function lese_zeitprogramm($sp, $nummer)
+{
+    if(ws_send_frame($sp, baue_anfrage("PRD" . $nummer . ";")) === false)
+    {
+        return false;
+    }
+
+    // Die Liste kommt in mehreren Stuecken, die auch mitten in einem Eintrag getrennt sein koennen
+    $text = "";
+    $warte_bis = microtime(true) + 8;
+    while(microtime(true) < $warte_bis && !preg_match('/PR=' . $nummer . ',DAY=6,EV=6,[^;]*;/', $text))
+    {
+        $stueck = ws_receive_frame($sp);
+        if(!$stueck)
+        {
+            break;
+        }
+        $text .= $stueck;
+        if(str_contains($stueck, "ERR,"))
+        {
+            break;
+        }
+    }
+
+    preg_match_all('/PRE,PR=' . $nummer . ',DAY=([0-6]),EV=([0-6]),ST=(\d),BEG=(\d\d:\d\d),END=(\d\d:\d\d);/', $text, $treffer, PREG_SET_ORDER);
+    $tage = [];
+    foreach($treffer as $eintrag)
+    {
+        $tage[(int)$eintrag[1]][(int)$eintrag[2]] = [(int)$eintrag[3], $eintrag[4], $eintrag[5]];
+    }
+
+    for($tag = 0; $tag < 7; $tag++)
+    {
+        if(!isset($tage[$tag]) || count($tage[$tag]) !== 7)
+        {
+            return null;
+        }
+    }
+    return $tage;
+}
+
+function speichere_zeitprogramm($nummer, $tage)
+{
+    global $base_dir;
+
+    // Der allererste gelesene Stand wird Standard, damit es immer einen Weg zurueck gibt
+    foreach(["zeitprogramme.json" => true, "zeiten_standard.json" => false] as $datei => $ersetzen)
+    {
+        $pfad = $base_dir . "/" . $datei;
+        $daten = [];
+        if(file_exists($pfad))
+        {
+            $daten = json_decode(file_get_contents($pfad), true);
+            if(!is_array($daten))
+            {
+                $daten = [];
+            }
+        }
+
+        if($ersetzen || !isset($daten[$nummer]))
+        {
+            $daten[$nummer] = ['tage' => $tage, 'gelesen' => time()];
+            file_put_contents($pfad . ".neu", json_encode((object)$daten));
+            rename($pfad . ".neu", $pfad);
+        }
+    }
+}
+
+// Zeiten aendern sich selten: hoechstens ein Programm pro Lauf, jedes einmal in der Stunde
+function lese_faelliges_programm($sp)
+{
+    global $base_dir, $zeit_programme;
+
+    $daten = [];
+    if(file_exists($base_dir . "/zeitprogramme.json"))
+    {
+        $daten = json_decode(file_get_contents($base_dir . "/zeitprogramme.json"), true);
+    }
+
+    foreach($zeit_programme as $nummer)
+    {
+        if(isset($daten[$nummer]['gelesen']) && time() - $daten[$nummer]['gelesen'] < 3600)
+        {
+            continue;
+        }
+
+        $tage = lese_zeitprogramm($sp, $nummer);
+        if($tage)
+        {
+            speichere_zeitprogramm($nummer, $tage);
+        }
+        return;
+    }
+}
+
+// Rueckgabe: Pfad => Inhalt der wartenden Auftraege aus zeiten.php
+function lade_zeit_auftraege()
+{
+    global $befehl_dir, $befehl_max_alter, $zeit_programme;
+    $auftraege = [];
+    clearstatcache();
+
+    foreach($zeit_programme as $nummer)
+    {
+        $pfad = $befehl_dir . "/zeiten_" . $nummer . ".json";
+        if(!file_exists($pfad))
+        {
+            continue;
+        }
+
+        if(time() - filemtime($pfad) > $befehl_max_alter)
+        {
+            echo "Zeitprogramm zu alt, verworfen: $pfad\n";
+            unlink($pfad);
+            continue;
+        }
+        $auftraege[$pfad] = file_get_contents($pfad);
+    }
+    return $auftraege;
+}
+
+// Schreibt nur, was sich vom Stand der Pumpe unterscheidet. Rueckgabe: false bei Verbindungsfehler
+function bearbeite_zeit_auftraege($sp, &$versucht)
+{
+    global $delay_us;
+
+    foreach(lade_zeit_auftraege() as $pfad => $inhalt)
+    {
+        if(isset($versucht[$pfad]) && $versucht[$pfad] === $inhalt)
+        {
+            continue;
+        }
+        $versucht[$pfad] = $inhalt;
+
+        $auftrag = json_decode($inhalt, true);
+        $tage = lese_zeitprogramm($sp, $auftrag['programm']);
+        if($tage === false)
+        {
+            return false;
+        }
+        if($tage === null)
+        {
+            continue;
+        }
+
+        foreach($auftrag['tage'] as $tag => $abschnitte)
+        {
+            foreach($abschnitte as $position => $abschnitt)
+            {
+                if($tage[$tag][$position] === $abschnitt)
+                {
+                    continue;
+                }
+
+                $text = "PRE,PR=" . $auftrag['programm'] . ",DAY=" . $tag . ",EV=" . $position;
+                $text .= ",ST=" . $abschnitt[0] . ",BEG=" . $abschnitt[1] . ",END=" . $abschnitt[2] . ";";
+                if(ws_send_frame($sp, baue_anfrage($text)) === false)
+                {
+                    return false;
+                }
+                usleep($delay_us);
+                ws_receive_frame($sp);
+            }
+        }
+
+        // Die Website vergleicht diesen Stand mit dem Auftrag und erkennt so, ob alles angekommen ist
+        sleep(1); // die Pumpe braucht Zeit zum Speichern
+        $tage = lese_zeitprogramm($sp, $auftrag['programm']);
+        if($tage)
+        {
+            speichere_zeitprogramm($auftrag['programm'], $tage);
+            if(file_exists($pfad) && file_get_contents($pfad) === $inhalt)
+            {
+                unlink($pfad);
+            }
+        }
+    }
+    return true;
+}
+// ENDE Zeitprogramme //cld0011
+
+// START Pumpenuhr //cld0009
+// Abweichung der Pumpenuhr in Sekunden (negativ = geht nach), null wenn nicht lesbar
+function lese_uhr_abweichung($sp)
+{
+    global $delay_us;
+
+    if(ws_send_frame($sp, baue_anfrage("CLK;")) === false)
+    {
+        return null;
+    }
+    usleep($delay_us);
+
+    $antwort = ws_receive_frame($sp);
+    if(!$antwort || !preg_match('/CLK,DA=([0-9.]+),TI=([0-9:]+),/', $antwort, $treffer))
+    {
+        return null;
+    }
+
+    $pumpenzeit = DateTime::createFromFormat('d.m.y H:i:s', $treffer[1] . " " . $treffer[2]);
+    if(!$pumpenzeit)
+    {
+        return null;
+    }
+
+    return $pumpenzeit->getTimestamp() - time();
+}
+
+// Der Pi hat keine eigene Uhr mit Batterie. Ohne frischen Zeitabgleich darf er die Pumpe nicht stellen
+function pi_uhr_sicher()
+{
+    $pfad = "/run/systemd/timesync/synchronized";
+    return file_exists($pfad) && time() - filemtime($pfad) < 3 * 3600;
+}
+
+// Einmal am Tag ab 4 Uhr, dann ist auch eine Zeitumstellung schon vorbei
+function pruefe_pumpenuhr($sp, $details)
+{
+    global $delay_us;
+    $heute = date('Y-m-d');
+
+    if((int)date('G') < 4 || !pi_uhr_sicher())
+    {
+        return $details;
+    }
+    if(isset($details['uhr_geprueft']) && substr($details['uhr_geprueft'], 0, 10) === $heute)
+    {
+        return $details;
+    }
+
+    $abweichung = lese_uhr_abweichung($sp);
+    $gestellt   = false;
+    if($abweichung !== null && abs($abweichung) > 120)
+    {
+        $befehl = "CLK,DA=" . date('d.m.y') . ",TI=" . date('H:i:s') . ",WD=" . date('N') . ";";
+        if(ws_send_frame($sp, baue_anfrage($befehl)) !== false)
+        {
+            usleep($delay_us);
+            ws_receive_frame($sp);
+            $gestellt   = true;
+            $abweichung = lese_uhr_abweichung($sp);
+        }
+        echo "Pumpenuhr gestellt\n";
+    }
+
+    $details['uhr_geprueft']   = date('Y-m-d H:i');
+    $details['uhr_abweichung'] = $abweichung;
+    $details['uhr_gestellt']   = $gestellt;
+    return $details;
+}
+// ENDE Pumpenuhr //cld0009
+
+// Wartende Befehle senden, nur diese Werte zuruecklesen und sofort an Loxone melden.
+// $versucht verhindert, dass ein unbeantworteter Befehl in derselben Verbindung endlos wiederholt wird.
+// Rueckgabe: empfangene Antworten (hex), false bei Verbindungsfehler
 function bearbeite_befehle($sp, &$versucht)
 {
-    global $befehl_dir, $delay_us, $befehl_fehler;
-    $antworten = [];
+    global $delay_us, $befehl_fehler;
+    $alle_antworten = [];
 
-    foreach (lade_befehle() as $datei => $hex)
+    foreach(lade_befehle() as $datei => $hex)
     {
-        if (($versucht[$datei] ?? "") === $hex) continue;
+        if(isset($versucht[$datei]) && $versucht[$datei] === $hex)
+        {
+            continue;
+        }
         $versucht[$datei] = $hex;
 
-        $bin = hex2bin($hex);
         echo "Befehl: $datei\n";
-        if (ws_send_frame($sp, $bin) === false) return false;
-        usleep($delay_us);
-        $res = ws_receive_frame($sp);
-        $beantwortet = (bool)$res;
-        if ($res) $antworten[] = bin2hex($res);
-        sleep(1); // Pause fuer Speicherung
-
-        if (!preg_match('/SP,NR=(\d+),VAL=([0-9.\-]+)/', $bin, $soll))
+        $befehl = hex2bin($hex);
+        if(ws_send_frame($sp, $befehl) === false)
         {
-            if ($beantwortet) befehl_erledigt($befehl_dir . "/" . $datei, $hex);
-            else $befehl_fehler = true;
+            return false;
+        }
+        usleep($delay_us);
+
+        $antworten = [];
+        $antwort = ws_receive_frame($sp);
+        if($antwort)
+        {
+            $antworten[] = bin2hex($antwort);
+        }
+        sleep(1); // die Pumpe braucht Zeit zum Speichern
+
+        $gelesen = null;
+        $sollwert = "";
+        if(preg_match('/SP,NR=(\d+),VAL=([0-9.\-]+)/', $befehl, $treffer))
+        {
+            $sollwert = $treffer[2];
+            $gelesen  = lese_einzelwert($sp, "SP", $treffer[1], $antworten); //cld0007
+            if($gelesen === false)
+            {
+                return false;
+            }
+        }
+        $alle_antworten = array_merge($alle_antworten, $antworten);
+
+        // Ohne jede Antwort bleibt die Datei liegen, der naechste Lauf versucht es erneut
+        if(!$antworten)
+        {
+            $befehl_fehler = true;
             continue;
         }
+        befehl_erledigt($datei, $hex);
 
-        // Rueckmeldung: genau diesen Wert lesen. Verspaetete andere Antworten werden uebersprungen.
-        $ist = null;
-        if (ws_send_frame($sp, lese_frame($soll[1])) === false) return false;
-        usleep($delay_us);
-        for ($i = 0; $i < 4 && $ist === null; $i++)
-        {
-            $res = ws_receive_frame($sp);
-            if (!$res) break;
-            $beantwortet = true;
-            $antworten[] = bin2hex($res);
-            if (preg_match('/SP,NR=' . $soll[1] . '[,;]/', $res)) $ist = parse_antwort($res);
-        }
-
-        if (!$beantwortet)
-        {
-            $befehl_fehler = true; // Datei bleibt liegen, naechster Lauf versucht es erneut
-            continue;
-        }
-        befehl_erledigt($befehl_dir . "/" . $datei, $hex);
-
-        if ($ist === null)
+        if($gelesen === null)
         {
             sende_loxone('{"Befehl_OK":0}');
             continue;
         }
-        [$name, $value] = $ist;
-        $ok = abs((float)$value - (float)$soll[2]) < 0.01 ? 1 : 0;
-        aktualisiere_live($name, $value);
-        sende_loxone("{\"$name\":$value,\"Befehl_OK\":$ok}");
-    }
-    return $antworten;
-}
 
-// Hat die laufende Abfrage den Befehl schon erledigt, ist im Kurzlauf nichts mehr zu tun
-if ($kurzlauf && !lade_befehle())
+        $befehl_ok = 0;
+        if(abs((float)$gelesen['wert'] - (float)$sollwert) < 0.01)
+        {
+            $befehl_ok = 1;
+        }
+
+        ersetze_live_wert($gelesen['name'], $gelesen['wert']);
+
+        // START Zeit mitsenden: der Wert ist frisch gelesen, Loxone soll das sehen //cld0006
+        $json  = '{"' . $gelesen['name'] . '":' . $gelesen['wert'];
+        $json .= ',"Befehl_OK":' . $befehl_ok;
+        $json .= ',"letzte_aktualisierung":' . hole_loxone_zeit() . '}';
+        sende_loxone($json);
+        // ENDE Zeit mitsenden //cld0006
+    }
+
+    return $alle_antworten;
+}
+// ENDE Kurzlauf-Funktionen //cld0003
+
+// Hat die laufende Abfrage den Befehl schon erledigt, ist im Kurzlauf nichts mehr zu tun //cld0003
+if($kurzlauf && !lade_befehle() && !lade_zeit_auftraege()) //cld0011
 {
     exit("Keine wartenden Befehle.\n");
 }
@@ -301,36 +844,104 @@ if ($kurzlauf && !lade_befehle())
 file_put_contents($base_dir . "/alive.txt", "hallo");
 
 // --- 2. Abfrage-Array aufbauen ---
-$login_array = [
+// START Abfrage-Array //cld0003
+$login_array =
+[
     '02FDD0E00000057E4C494E3B4C', // LOGIN
     '02FDD0E00000057E5249443B70'  // RID
 ];
 $logout = '02FDD0E00000067E4C4F55543B92';
+// ENDE Abfrage-Array //cld0003
 
 // Standard-Abfragen
-$abfragen = [
-    '02FDD0E00000097E4D502C4E523D303BE5', '02FDD0E00000097E4D502C4E523D323BE3',
-    '02FDD0E00000097E4D502C4E523D333BE0', '02FDD0E00000097E4D502C4E523D343BE9',
-    '02FDD0E00000097E4D502C4E523D363BEF', '02FDD0E00000097E4D502C4E523D373BEC',
-    '02FDD0E00000097E4D502C4E523D393BFE', '02FDD0E000000A7E4D502C4E523D31313BB0',
-    '02FDD0E000000A7E4D502C4E523D31323BB5', '02FDD0E000000A7E4D502C4E523D31333BB6',
-    '02FDD0E000000A7E4D502C4E523D32303BB6', '02FDD0E000000A7E4D502C4E523D32313BB5',
-    '02FDD0E000000A7E4D502C4E523D32323BB0', '02FDD0E000000A7E4D502C4E523D32343BBA',
-    '02FDD0E000000A7E4D502C4E523D32353BB9', '02FDD0E000000A7E4D502C4E523D33313BB6',
-    '02FDD0E000000A7E4D502C4E523D35303BBF', '02FDD0E000000A7E4D502C4E523D35323BB9',
-    '02FDD0E000000A7E4D502C4E523D35333BBA', '02FDD0E000000A7E4D502C4E523D35343BB3',
-    '02FDD0E000000A7E4D502C4E523D35353BB0', '02FDD0E000000A7E4D502C4E523D35363BB5',
-    '02FDD0E000000A7E4D502C4E523D35373BB6', '02FDD0E000000A7E53502C4E523D31303B91',
-    '02FDD0E000000A7E53502C4E523D31313B92', '02FDD0E000000A7E53502C4E523D31333B94',
-    '02FDD0E000000A7E53502C4E523D36393B83', '02FDD0E000000A7E53502C4E523D37313B98',
-    '02FDD0E000000A7E53502C4E523D37323B9D', '02FDD0E000000A7E53502C4E523D37363B91',
-    '02FDD0E000000A7E53502C4E523D38303B8A', '02FDD0E000000A7E53502C4E523D38313B89',
-    '02FDD0E000000A7E53502C4E523D38323B8C', '02FDD0E000000A7E53502C4E523D38333B8F',
-    '02FDD0E000000A7E53502C4E523D38353B85', '02FDD0E000000B7E53502C4E523D3137313BC8',
-    '02FDD0E000000B7E53502C4E523D3137323BCD', '02FDD0E000000B7E53502C4E523D3137333BCE',
-    '02FDD0E000000B7E53502C4E523D3232323BC7', '02FDD0E000000B7E53502C4E523D3236333BC8'
+// START Messwerte, die gesammelt mit MR gelesen werden //cld0007
+// MR liefert nur Nummer und Wert, die Namen muessen exakt so bleiben, weil Loxone danach sucht
+$mp_live =
+[
+    0  => 'Temp. Aussen',
+    2  => 'Temp. Brauchwasser',
+    3  => 'Temp. Vorlauf',
+    4  => 'Temp. Ruecklauf',
+    6  => 'Temp. EQ_Eintritt',
+    7  => 'Temp. EQ_Austritt',
+    9  => 'Temp. Sauggas',
+    11 => 'Temp. Frischwasser_Istwert',
+    12 => 'Temp. Verdampfung',
+    13 => 'Temp. Kondensation',
+    20 => 'Niederdruck (bar)',
+    21 => 'Hochdruck (bar)',
+    22 => 'Heizkreispumpe',
+    24 => 'EQ Pumpe (Ventilator)',
+    25 => 'Warmwasservorrang',
+    31 => 'Stoerung',
+    50 => 'Frischwasserpumpe',
+    52 => 'WMZ_Heizung (kWh)',
+    53 => 'Stromz_Heizung (kWh)',
+    54 => 'WMZ_Brauchwasser (kWh)',
+    55 => 'Stromz_Brauchwasser (kWh)',
+    56 => 'Verdichteranforderung',
+    57 => 'HKR_Sollwert'
 ];
-$read_array = array_merge($login_array, $kurzlauf ? [] : $abfragen, [$logout]);
+// ENDE Messwerte //cld0007
+
+// START Weitere Werte fuer Website und Loxone //cld0008
+$mp_details =
+[
+    1  => 'Temp. Aussen verzoegert',
+    5  => 'Temp. Pufferspeicher',
+    14 => 'Temp. KM_Unterkuehlung',
+    15 => 'Temp. Heissgas',
+    16 => 'Temp. Raumfuehler1',
+    17 => 'Temp. Raumfuehler2',
+    18 => 'Temp. Raumfuehler3',
+    19 => 'Temp. Raumfuehler4',
+    23 => 'Pufferladepumpe',
+    26 => 'Carterheizung',
+    28 => 'Externe Pumpe',
+    29 => 'Zirkulationspumpe WW',
+    30 => 'Verdichter',
+    32 => 'Vierwegeventil Luft',
+    33 => 'Hochdruckschalter',
+    34 => 'EQ Motorschutz',
+    35 => 'Externe Anforderung',
+    36 => 'Hauptschalter',
+    37 => 'EVU_Sperre',
+    39 => 'EQ Druckwaechter',
+    41 => 'BSZ Verdichter Schaltungen',
+    49 => 'Anforderung 2.Stufe',
+    51 => 'Expansionsventil',
+    58 => 'Heissgassollwert',
+    59 => 'Druckdifferenz HD_ND',
+    62 => 'VL_RL_Temp.diff.'
+];
+
+// Einstellungen und Zaehler aendern sich selten: pro Minute nur ein Paket, damit die Abfrage kurz bleibt
+$sp_details =
+[
+    12, 37, 49, 50, 73, 74, 75, 77, 78, 79, 84, 86, 87, 100, 105, 110, 120, 125,
+    130, 135, 140, 142, 153, 155, 162, 164, 165, 167, 174, 175, 188, 189, 249, 264, 293
+];
+$detail_pakete = 10;
+// ENDE Weitere Werte //cld0008
+
+// Einstellwerte (SP) kann MR nicht lesen, sie werden weiter einzeln abgefragt //cld0007
+$abfragen = [
+    '02FDD0E000000A7E53502C4E523D31303B91', '02FDD0E000000A7E53502C4E523D31313B92',
+    '02FDD0E000000A7E53502C4E523D31333B94', '02FDD0E000000A7E53502C4E523D36393B83',
+    '02FDD0E000000A7E53502C4E523D37313B98', '02FDD0E000000A7E53502C4E523D37323B9D',
+    '02FDD0E000000A7E53502C4E523D37363B91', '02FDD0E000000A7E53502C4E523D38303B8A',
+    '02FDD0E000000A7E53502C4E523D38313B89', '02FDD0E000000A7E53502C4E523D38323B8C',
+    '02FDD0E000000A7E53502C4E523D38333B8F', '02FDD0E000000A7E53502C4E523D38353B85',
+    '02FDD0E000000B7E53502C4E523D3137313BC8', '02FDD0E000000B7E53502C4E523D3137323BCD',
+    '02FDD0E000000B7E53502C4E523D3137333BCE', '02FDD0E000000B7E53502C4E523D3232323BC7',
+    '02FDD0E000000B7E53502C4E523D3236333BC8'
+];
+// Der Kurzlauf braucht nur Login und Logout, die Befehle kommen dazwischen //cld0003
+$read_array = array_merge($login_array, $abfragen, [$logout]); //cld0003
+if($kurzlauf) //cld0003
+{
+    $read_array = array_merge($login_array, [$logout]); //cld0003
+}
 
 // --- 3. WebSocket Funktionen ---
 function ws_send_frame($sp, $data)
@@ -365,12 +976,25 @@ function ws_receive_frame($sp)
         if (!$d) return false;
         $len = unpack("J", $d)[1];
     }
-    return fread($sp, $len);
+
+    // START Ganze Antwort lesen: lange Antworten kommen in mehreren Stuecken an //cld0007
+    $daten = "";
+    while(strlen($daten) < $len)
+    {
+        $stueck = fread($sp, $len - strlen($daten));
+        if($stueck === false || $stueck === "")
+        {
+            return false;
+        }
+        $daten .= $stueck;
+    }
+    return $daten;
+    // ENDE Ganze Antwort lesen //cld0007
 }
 
 // --- 4. Ablauf mit Retry-Logik & Zeitmessung ---
 $start_time = microtime(true);
-echo "Start: " . date("H:i:s") . ($kurzlauf ? " (Kurzlauf)" : "") . "\n";
+echo "Start: " . date("H:i:s") . "\n";
 
 $attempt = 0;
 $success = false;
@@ -394,23 +1018,55 @@ while ($attempt < $max_retries && !$success)
 
         $temp_codes = [];
         $loop_error = false;
-        $versucht = [];
-        $befehl_fehler = false;
+        $versucht = []; //cld0003
+        $messwerte = []; //cld0007
+        $details = lade_details(); //cld0008
+        $befehl_fehler = false; //cld0003
         
-        foreach ($read_array as $i => $hex)
+        foreach($read_array as $position => $hex) //cld0003
         {
-            // Nach dem Login vor jeder Abfrage: wartende Befehle haben Vorrang
-            if ($i >= count($login_array))
+            // START Befehle einschieben: nach dem Login haben sie vor jeder Abfrage Vorrang //cld0003
+            if($position >= count($login_array))
             {
                 $antworten = bearbeite_befehle($sp, $versucht);
-                if ($antworten === false)
+                if($antworten === false)
                 {
                     echo "Socket Error bei Befehl\n";
                     $loop_error = true;
                     break;
                 }
                 $temp_codes = array_merge($temp_codes, $antworten);
+
+                if(bearbeite_zeit_auftraege($sp, $versucht) === false) //cld0011
+                {
+                    echo "Socket Error bei Zeitprogramm\n";
+                    $loop_error = true;
+                    break;
+                }
             }
+            // ENDE Befehle einschieben //cld0003
+
+            // START Messwerte gesammelt lesen, einmal direkt nach dem Login //cld0007
+            if(!$kurzlauf && $position === count($login_array))
+            {
+                $messwerte = lese_messwerte($sp, $mp_live + $mp_details);
+                if($messwerte === false)
+                {
+                    echo "Socket Error bei Messwerten\n";
+                    $loop_error = true;
+                    break;
+                }
+            }
+            // ENDE Messwerte gesammelt lesen //cld0007
+
+            // START Zusatzwerte zum Schluss, die wichtigen Werte sind dann schon gelesen //cld0008
+            if(!$kurzlauf && $hex === $logout)
+            {
+                $details = lese_detail_paket($sp, $details);
+                $details = pruefe_pumpenuhr($sp, $details); //cld0009
+                lese_faelliges_programm($sp); //cld0011
+            }
+            // ENDE Zusatzwerte //cld0008
 
             if (ws_send_frame($sp, hex2bin($hex)) === false)
             {
@@ -418,7 +1074,11 @@ while ($attempt < $max_retries && !$success)
                 $loop_error = true;
                 break;
             }
-            if ($kurzlauf && $hex === $logout) break; // auf die Logout-Antwort nicht warten
+            // Im Kurzlauf nicht auf die Logout-Antwort warten, das spart Zeit //cld0003
+            if($kurzlauf && $hex === $logout)
+            {
+                break;
+            }
             usleep($delay_us); 
             $res = ws_receive_frame($sp);
             if ($res)
@@ -443,33 +1103,65 @@ while ($attempt < $max_retries && !$success)
     if (!$success && $attempt < $max_retries) sleep(1);
 }
 
-// Befehl nicht zugestellt: Loxone informieren, die Datei bleibt fuer den naechsten Lauf liegen
-if ((!$success || $befehl_fehler) && lade_befehle())
+// START Befehl nicht zugestellt: die Datei bleibt fuer den naechsten Lauf liegen //cld0003
+if((!$success || $befehl_fehler) && lade_befehle())
 {
     sende_loxone('{"Befehl_OK":0}');
 }
+// ENDE Befehl nicht zugestellt //cld0003
 
 // --- 5. Datenaufbereitung & Versand (nur normale Abfrage) ---
-if ($success && !$kurzlauf)
+if($success && !$kurzlauf) //cld0003
 {
+    // START Werte sammeln //cld0003
     // Spaetere Antworten ersetzen fruehere, damit jeder Name nur einmal mit dem neuesten Wert vorkommt
     $werte = [];
+    // START Messwerte aufteilen: das bisherige Paket und live_data.json bleiben unveraendert //cld0007
+    foreach($messwerte as $name => $wert)
+    {
+        if(in_array($name, $mp_live, true))
+        {
+            $werte[$name] = $wert;
+        }
+        else
+        {
+            $details['werte'][$name] = $wert; //cld0008
+        }
+    }
+    // ENDE Messwerte aufteilen //cld0007
     foreach ($received_hex_codes as $hex_line)
     {
-        $antwort = parse_antwort(hex2bin($hex_line));
-        if ($antwort) $werte[$antwort[0]] = $antwort[1];
+        $antwort = zerlege_antwort(hex2bin($hex_line));
+        if($antwort !== null)
+        {
+            $werte[$antwort['name']] = $antwort['wert'];
+        }
     }
+    // ENDE Werte sammeln //cld0003
 
-    if ($werte)
+    if($werte) //cld0003
     {
         $endwert = "";
-        foreach ($werte as $name => $value) $endwert .= "\"$name\":$value,";
+        foreach($werte as $name => $wert) //cld0003
+        {
+            $endwert .= '"' . $name . '":' . $wert . ',';
+        }
 
-        $loxzeit = time() - strtotime("2009-01-01 00:00:00");
+        $loxzeit = hole_loxone_zeit(); //cld0005
         $json = "{" . $endwert . "\"letzte_aktualisierung\":$loxzeit}";
         
-        sende_loxone($json);
+        sende_loxone($json); //cld0003
         file_put_contents($base_dir . "/live_data.json", $json);
+        file_put_contents($base_dir . "/details.json", json_encode($details)); //cld0008
+        sende_details_loxone($details['werte']); //cld0008
+
+        // START COP: erst nach dem Senden, damit ein langsamer Shelly nichts aufhaelt //cld0012
+        if($shelly_adresse !== "")
+        {
+            require_once $base_dir . "/cop_messen.php";
+            verbuche_cop($base_dir . "/messwerte", time(), lese_shelly($shelly_adresse), $werte, $warmwasser_watt);
+        }
+        // ENDE COP //cld0012
     }
 }
 

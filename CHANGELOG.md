@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.3 – 2026-12-31
+
+### Neu
+- Heizkurve und Zeitprogramme anzeigen und ändern
+- COP mit einem Shelly 3EM
+- Neues Aussehen für Handy, Tablet und PC, als App installierbar
+
 ## 0.2 – 2026-12-31
 
 ### Neu
