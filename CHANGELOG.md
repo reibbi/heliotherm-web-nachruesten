@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4 – 2026-12-31
+
+### Neu
+- Verlauf von Außentemperatur, Warmwasser und Leistung als Diagramm
+- COP auch ohne Wärmezähler, berechnet aus Vorlauf, Rücklauf und Durchfluss
+
 ## 0.3 – 2026-12-31
 
 ### Neu

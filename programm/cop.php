@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    31122026    claude: Pruefung des Tages liegt jetzt in json_hilfe.php, verlauf.php braucht sie auch (cld0002)
     31122026    claude: Neu, liefert den COP der Heizung als Linie ueber einen Tag und die Summen (cld0001)
 
     GET tag=JJJJ-MM-TT, ohne Angabe heute. Liest nur die Dateien aus cop_messen.php.
@@ -17,16 +18,7 @@ $cop_max         = 12;  // darueber ist es ein Messfehler
 
 $spalten = ['waerme', 'strom_heizung', 'strom_warmwasser', 'strom_standby', 'sekunden_heizung', 'sekunden_warmwasser'];
 
-$tag = date('Y-m-d');
-if(isset($_GET['tag']))
-{
-    $tag = $_GET['tag'];
-}
-// Der Tag wird Teil des Dateinamens, deshalb streng pruefen
-if(!is_string($tag) || !preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $tag, $teile) || !checkdate((int)$teile[2], (int)$teile[3], (int)$teile[1]))
-{
-    antworte(400, ['fehler' => 'Ungültiger Tag']);
-}
+$tag = lies_tag(); //cld0002
 
 // Rueckgabe: Liste der Zeilen mit Unterschied zur vorigen Zeile
 function lese_monat($monat)

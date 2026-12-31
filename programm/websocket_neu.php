@@ -4,6 +4,8 @@
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
  History:
+ 31122026    claude: Durchfluss des Heizkreises oben einstellbar, damit wird die Waerme berechnet (cld0014)
+ 31122026    claude: Verlauf von Aussentemperatur, Warmwasser und Leistung mitschreiben (cld0013)
  31122026    claude: Strom vom Shelly und Waerme fuer den COP mitschreiben, Adresse oben einstellbar (cld0012)
  31122026    claude: Zeitprogramme der Pumpe lesen (stuendlich) und schreiben, Befehle fuer Absenk- und Aufheiztemperatur (cld0011)
  31122026    claude: Befehle fuer die drei Punkte der Heizkurve (cld0010)
@@ -130,6 +132,10 @@ $loxurl      = "loxone.local";
 $loxurlport  = "1245";
 $shelly_adresse  = "shelly.local"; // Shelly 3EM, leer = kein COP //cld0012
 $warmwasser_watt = 600; // Startwert fuer die Leistung der Warmwasser-Waermepumpe, wird im Betrieb genauer gelernt //cld0012
+// Mit dem Knopf der Heizkreispumpe (Wilo Stratos PARA 1-7) bestimmt am 31.12.2026: Stufe 7, 6 und 5 gleich, bei Stufe 4
+// steigt der Unterschied Vorlauf/Ruecklauf von 4,4 auf 4,8. Die Anlage hat also knapp 5 m Widerstand, laut Kennlinie
+// rund 2500 l/h. Gilt nur, solange der Knopf auf 7 steht
+$durchfluss = 2500; // Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe (zaehlt seit laengerem nicht) //cld0014
 $base_dir    = __DIR__;
 $max_retries = 3; 
 $delay_us    = 100000; // 100ms (Stabilster Wert für serielle Kommunikation)
@@ -1156,12 +1162,15 @@ if($success && !$kurzlauf) //cld0003
         sende_details_loxone($details['werte']); //cld0008
 
         // START COP: erst nach dem Senden, damit ein langsamer Shelly nichts aufhaelt //cld0012
+        require_once $base_dir . "/cop_messen.php";
+        $shelly = null; //cld0013
         if($shelly_adresse !== "")
         {
-            require_once $base_dir . "/cop_messen.php";
-            verbuche_cop($base_dir . "/messwerte", time(), lese_shelly($shelly_adresse), $werte, $warmwasser_watt);
+            $shelly = lese_shelly($shelly_adresse); //cld0013
+            verbuche_cop($base_dir . "/messwerte", time(), $shelly, $werte, $warmwasser_watt, $durchfluss); //cld0013 //cld0014
         }
         // ENDE COP //cld0012
+        schreibe_verlauf($base_dir . "/verlauf", time(), $shelly, $werte); //cld0013
     }
 }
 

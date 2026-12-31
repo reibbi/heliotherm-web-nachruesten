@@ -1,6 +1,10 @@
 <?php
 /*
     History:
+    31122026    claude: COP steht mit ca. da, weil die Waerme aus einem geschaetzten Durchfluss berechnet wird (cld0025)
+    31122026    claude: Aktuelle Leistung auf der Startseite, Antippen von Aussen, Warmwasser oder Leistung
+                zeigt den Verlauf als Graph (cld0024)
+    31122026    claude: Verdichter zeigt MISST, wenn nur die Heizkreispumpe kurz laeuft (cld0023)
     31122026    claude: Heizkurve ist gesperrt, bis die Frage Kurve bearbeiten bejaht wird (cld0022)
     31122026    claude: Startseite meldet, ob die Pumpe die gesendeten Werte uebernommen hat, statt nur "gesendet" (cld0021)
     31122026    claude: Seite COP im Querformat gleich aufgeteilt wie Start und Heizkurve (cld0020)
@@ -895,6 +899,62 @@ $detail_gruppen =
         }
         /* ENDE Seite COP */ /* cld0011 */
 
+        /* START Verlauf als Graph */ /* cld0024 */
+        .antippbar 
+        { 
+            cursor: pointer;
+            touch-action: manipulation; 
+        }
+        .antippbar:active 
+        { 
+            filter: brightness(1.25); 
+        }
+        .antippbar span::after 
+        { 
+            content: " ›";
+            color: var(--primary);
+            font-weight: 600; 
+        }
+        .verlauf-fenster 
+        { 
+            box-sizing: border-box;
+            width: calc(100% - 20px);
+            max-width: 760px;
+            padding: 16px;
+            border: 1px solid var(--linie);
+            border-radius: 18px;
+            background: var(--card);
+            color: var(--text); 
+        }
+        .verlauf-fenster::backdrop 
+        { 
+            background: rgba(0, 0, 0, 0.7); 
+        }
+        .verlauf-kopf 
+        { 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px; 
+        }
+        .verlauf-kopf h2 
+        { 
+            margin: 0; 
+        }
+        .verlauf-kopf button 
+        { 
+            width: auto;
+            padding: 0 18px; 
+        }
+        #verlauf-bild 
+        { 
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+            touch-action: none; /* der Finger liest Werte ab */
+        }
+        /* ENDE Verlauf als Graph */ /* cld0024 */
+
         .copyright 
         { 
             font-size: 1.1em; 
@@ -989,7 +1049,7 @@ $detail_gruppen =
 
             /* Start: grosse Zahlen */
             .start-anzeige .haupt-werte { flex: 1; min-height: 0; } 
-            .haupt-wert { display: flex; flex-direction: column; justify-content: center; padding: 0 2px; font-size: min(calc((100vw - 410px) * 0.12), calc((62vw - 120px) * 0.12), 12.5vh); } /* cld0015 cld0017 */
+            .haupt-wert { display: flex; flex-direction: column; justify-content: center; padding: 0 2px; font-size: min(calc((100vw - 410px) * 0.12), calc((62vw - 120px) * 0.12), 12.5vh, max(22px, calc((100dvh - 285px) * 0.41))); } /* cld0015 cld0017 cld0024 */
             .haupt-wert span { margin-bottom: 0; font-size: 15px; } 
             .einheit { font-size: 0.35em; } 
             .start-anzeige .zeile { padding: 5px 4px; font-size: 1.1em; } 
@@ -1071,6 +1131,13 @@ $detail_gruppen =
 
             .cop-spalten .zeile { padding: 5px 2px; font-size: 0.85em; } 
             .cop-zahlen { margin-bottom: 8px; } 
+
+            /* Graph fuellt den ganzen Schirm */ /* cld0024 */
+            .verlauf-fenster { max-width: none; height: calc(100dvh - 12px); max-height: none; width: calc(100% - 12px); margin: auto; padding: 10px 14px; } /* cld0024 */
+            .verlauf-fenster[open] { display: flex; flex-direction: column; } /* cld0024 */
+            .verlauf-kopf { margin-bottom: 4px; } /* cld0024 */
+            #verlauf-info { font-size: 0.95em; } /* cld0024 */
+            #verlauf-bild { flex: 1; min-height: 0; height: 0; margin-top: 4px; } /* cld0024 */
         }
         /* ENDE Handy im Querformat */ /* cld0012 */
     </style>
@@ -1084,6 +1151,21 @@ $detail_gruppen =
         <button type="button" class="btn-senden" onclick="gib_kurve_frei()">Ja</button>
     </div>
     <!-- ENDE Kurve erst nach Rueckfrage bearbeiten --> <!-- cld0022 -->
+    <!-- START Verlauf als Graph --> <!-- cld0024 -->
+    <dialog id="verlauf-fenster" class="verlauf-fenster" aria-labelledby="verlauf-titel">
+        <div class="verlauf-kopf">
+            <h2 id="verlauf-titel">Verlauf</h2>
+            <button type="button" onclick="schliesse_verlauf()">Schließen</button>
+        </div>
+        <div class="stepper">
+            <button type="button" id="verlauf-zurueck" class="btn-step" onclick="blaettere_verlauf(-1)" aria-label="Tag zurück" disabled>‹</button>
+            <div id="verlauf-tag" class="cop-tag">--</div>
+            <button type="button" id="verlauf-vor" class="btn-step" onclick="blaettere_verlauf(1)" aria-label="Tag vor" disabled>›</button>
+        </div>
+        <svg id="verlauf-bild" viewBox="0 0 360 210" role="img" aria-labelledby="verlauf-titel"></svg>
+        <div id="verlauf-info" class="detail-info" role="status"></div>
+    </dialog>
+    <!-- ENDE Verlauf als Graph --> <!-- cld0024 -->
     <!-- START Drei Seiten zum Wischen --> <!-- cld0005 -->
     <div class="rahmen" id="shifter">
     <nav class="seiten-nav">
@@ -1100,11 +1182,12 @@ $detail_gruppen =
         <div class="column-left anzeige-gross start-anzeige"> <!-- cld0012 -->
             <!-- START Live Daten --> <!-- cld0009 -->
             <div class="haupt-werte">
-                <div class="haupt-wert"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div></div>
+                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
                 <div class="haupt-wert"><span>Raum Soll</span><div><b id="val-HKR Soll_Raum">--</b><i class="einheit"> °C</i></div></div>
-                <div class="haupt-wert"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div></div>
-                <div class="haupt-wert"><span id="start-cop-name">COP heute</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 -->
+                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="warmwasser"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
+                <div class="haupt-wert"><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 cld0025 -->
             </div>
+            <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><b id="start-leistung">--</b></div> <!-- cld0024 -->
             <div class="zeile"><span>Betriebsmodus</span><b id="text-Betriebsart">--</b></div>
             <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
             <div class="zeile"><span>Warmwasser Min / Max<small>Heizzeiten werden über Loxone gestellt</small></span><b id="val-WW Minimaltemp.">--</b> / <b id="val-WW Normaltemp.">--</b> °C</div>
@@ -1308,7 +1391,7 @@ $detail_gruppen =
     <section class="seite">
         <div class="main-layout">
             <div class="column-left anzeige-gross diagramm-spalte"> <!-- cld0012 -->
-                <h2>COP der Heizung</h2>
+                <h2>COP der Heizung (ca.)</h2> <!-- cld0025 -->
                 <div class="stepper">
                     <button type="button" id="cop-zurueck" class="btn-step" onclick="blaettere_cop(-1)" aria-label="Tag zurück" disabled>‹</button>
                     <div id="cop-tag" class="cop-tag">--</div>
@@ -1680,6 +1763,10 @@ $detail_gruppen =
             if(cop_daten !== null)
             {
                 zeichne_cop();
+            }
+            if(verlauf_daten !== null) //cld0024
+            {
+                zeichne_verlauf(); //cld0024
             }
         }
         // ENDE Zeichnung an den Platz anpassen //cld0012
@@ -2879,7 +2966,7 @@ $detail_gruppen =
 
         function zeige_cop_text(gewaehlt)
         {
-            let text = "Diagramm antippen, um einen Wert abzulesen. Jeder Punkt ist der COP der letzten 30 Minuten.";
+            let text = "Diagramm antippen, um einen Wert abzulesen. Jeder Punkt ist der COP der letzten 30 Minuten, berechnet mit einem geschätzten Durchfluss."; //cld0025
             if(cop_daten.punkte.length === 0)
             {
                 text = "Für diesen Tag gibt es keine Messwerte.";
@@ -2929,11 +3016,11 @@ $detail_gruppen =
         // Hat die Heizung heute noch nicht genug gearbeitet, gilt der Wert des Monats
         function zeige_start_cop(daten)
         {
-            let name = "COP heute";
+            let name = "COP heute ca."; //cld0025
             let cop = daten.summe.cop;
             if(cop === null && daten.monat.cop !== null)
             {
-                name = "COP Monat";
+                name = "COP Monat ca."; //cld0025
                 cop = daten.monat.cop;
             }
 
@@ -2965,6 +3052,19 @@ $detail_gruppen =
             return datum.toISOString().slice(0, 10);
         }
 
+        // Name des Tages und Tasten zum Blaettern, fuer COP und Verlauf //cld0024
+        function zeige_tag(bereich, daten)
+        {
+            let name = new Date(daten.tag + 'T12:00:00Z').toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+            if(daten.tag === daten.heute)
+            {
+                name = "Heute, " + name;
+            }
+            document.getElementById(bereich + '-tag').innerText = name;
+            document.getElementById(bereich + '-zurueck').disabled = (daten.erster_tag === null || daten.tag <= daten.erster_tag);
+            document.getElementById(bereich + '-vor').disabled = (daten.tag >= daten.heute);
+        }
+
         function uebernehme_cop(daten)
         {
             cop_daten = daten;
@@ -2972,14 +3072,7 @@ $detail_gruppen =
             {
                 zeige_start_cop(daten); //cld0015
             }
-            let name = new Date(daten.tag + 'T12:00:00Z').toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-            if(daten.tag === daten.heute)
-            {
-                name = "Heute, " + name;
-            }
-            document.getElementById('cop-tag').innerText = name;
-            document.getElementById('cop-zurueck').disabled = (daten.erster_tag === null || daten.tag <= daten.erster_tag);
-            document.getElementById('cop-vor').disabled = (daten.tag >= daten.heute);
+            zeige_tag('cop', daten); //cld0024
             zeige_cop_zahlen('tag', daten.summe);
             zeige_cop_zahlen('monat', daten.monat);
             zeichne_cop();
@@ -3027,6 +3120,200 @@ $detail_gruppen =
             zeichne_cop();
         }
         // ENDE COP //cld0011
+
+        // START Verlauf als Graph //cld0024
+        // spanne = kleinster Bereich der Skala, sonst sehen winzige Schwankungen riesig aus
+        const verlauf_arten =
+        {
+            aussen:     { titel: "Außentemperatur", einheit: "°C", stellen: 1, spanne: 4,   ab_null: false },
+            warmwasser: { titel: "Warmwasser",      einheit: "°C", stellen: 1, spanne: 4,   ab_null: false },
+            leistung:   { titel: "Leistung, Heizung und Warmwasser zusammen", einheit: "W", stellen: 0, spanne: 500, ab_null: true }
+        };
+        const verlauf_masse = { breite: 360, hoehe: 210, links: 38, rechts: 8, oben: 14, unten: 24 };
+        let verlauf_art = "";
+        let verlauf_tag = "";           // leer = heute
+        let verlauf_daten = null;       // null = Fenster zu oder noch nicht geladen
+        let verlauf_ablese_zeit = null; // vom Finger gewaehlte Zeit in Minuten
+
+        function verlauf_text(wert)
+        {
+            const art = verlauf_arten[verlauf_art];
+            const zahl = wert.toLocaleString('de-DE', { minimumFractionDigits: art.stellen, maximumFractionDigits: art.stellen });
+            return zahl.replace('-', '−') + " " + art.einheit;
+        }
+
+        function verlauf_x(zeit)
+        {
+            const m = verlauf_masse;
+            return m.links + zeit / 1440 * (m.breite - m.links - m.rechts);
+        }
+
+        // Skala mit runden Zahlen und hoechstens 7 Linien
+        function verlauf_skala(werte)
+        {
+            const art = verlauf_arten[verlauf_art];
+            let unten = Math.min(...werte);
+            let oben = Math.max(...werte);
+            if(art.ab_null)
+            {
+                unten = 0;
+            }
+            if(oben - unten < art.spanne)
+            {
+                const fehlt = art.spanne - (oben - unten);
+                oben += fehlt / 2;
+                if(!art.ab_null)
+                {
+                    unten -= fehlt / 2;
+                }
+            }
+
+            const schritt = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(weite => (oben - unten) / weite <= 5) || 10000;
+            return { unten: Math.floor(unten / schritt) * schritt, oben: Math.ceil(oben / schritt) * schritt, schritt: schritt };
+        }
+
+        function zeichne_verlauf()
+        {
+            passe_breite_an('verlauf-bild', verlauf_masse);
+            const m = verlauf_masse;
+            const boden = m.hoehe - m.unten;
+            const punkte = verlauf_daten.punkte;
+            const teil = (art, eigenschaften, text) => svg_teil(art, eigenschaften, text, 'verlauf-bild');
+            document.getElementById('verlauf-bild').textContent = "";
+            if(punkte.length === 0)
+            {
+                document.getElementById('verlauf-info').innerText = "Für diesen Tag gibt es keine Messwerte.";
+                return;
+            }
+
+            const skala = verlauf_skala(punkte.map(punkt => punkt.wert));
+            const y_pos = wert => boden - (wert - skala.unten) / (skala.oben - skala.unten) * (boden - m.oben);
+            for(let wert = skala.unten; wert <= skala.oben; wert += skala.schritt)
+            {
+                teil('line', { class: 'kurve-gitter', x1: m.links, x2: m.breite - m.rechts, y1: y_pos(wert), y2: y_pos(wert) });
+                teil('text', { class: 'kurve-text', x: m.links - 6, y: y_pos(wert) + 4, 'text-anchor': 'end' }, wert.toLocaleString('de-DE').replace('-', '−'));
+            }
+            for(const stunde of [0, 6, 12, 18, 24])
+            {
+                teil('text', { class: 'kurve-text', x: verlauf_x(stunde * 60), y: boden + 17, 'text-anchor': 'middle' }, stunde);
+            }
+
+            // Fehlen Werte, wird die Linie unterbrochen statt eine Gerade zu erfinden
+            const stuecke = [];
+            let letzte_zeit = null;
+            punkte.forEach(punkt =>
+            {
+                const zeit = minuten(punkt.zeit);
+                if(letzte_zeit === null || zeit - letzte_zeit > 16)
+                {
+                    stuecke.push([]);
+                }
+                stuecke[stuecke.length - 1].push(verlauf_x(zeit) + ',' + y_pos(punkt.wert));
+                letzte_zeit = zeit;
+            });
+            stuecke.forEach(stueck => teil('polyline', { class: 'cop-linie', points: stueck.join(' ') }));
+
+            // Ohne Finger steht der Punkt auf dem letzten Wert
+            let gewaehlt = punkte[punkte.length - 1];
+            if(verlauf_ablese_zeit !== null)
+            {
+                const abstand = punkt => Math.abs(minuten(punkt.zeit) - verlauf_ablese_zeit);
+                gewaehlt = punkte.reduce((bester, punkt) => abstand(punkt) < abstand(bester) ? punkt : bester);
+                const x = verlauf_x(minuten(gewaehlt.zeit));
+                teil('line', { class: 'kurve-zeiger', x1: x, x2: x, y1: m.oben, y2: boden });
+            }
+            teil('circle', { class: 'kurve-punkt', cx: verlauf_x(minuten(gewaehlt.zeit)), cy: y_pos(gewaehlt.wert), r: 5 });
+
+            const tiefster = Math.min(...punkte.map(punkt => punkt.wert));
+            const hoechster = Math.max(...punkte.map(punkt => punkt.wert));
+            document.getElementById('verlauf-info').innerText = gewaehlt.zeit + " Uhr: " + verlauf_text(gewaehlt.wert)
+                + "  ·  tiefster " + verlauf_text(tiefster) + "  ·  höchster " + verlauf_text(hoechster);
+        }
+
+        function lade_verlauf()
+        {
+            if(!document.getElementById('verlauf-fenster').open)
+            {
+                return;
+            }
+
+            const angefragt = verlauf_art + verlauf_tag;
+            let adresse = 'verlauf.php?wert=' + verlauf_art;
+            if(verlauf_tag !== "")
+            {
+                adresse += '&tag=' + verlauf_tag;
+            }
+            fetch(adresse).then(res => res.json()).then(daten =>
+            {
+                // Beim schnellen Wechseln kann eine alte Antwort spaeter kommen
+                if(angefragt === verlauf_art + verlauf_tag && !daten.fehler)
+                {
+                    verlauf_daten = daten;
+                    zeige_tag('verlauf', daten);
+                    zeichne_verlauf();
+                }
+            }).catch(e => document.getElementById('verlauf-info').innerText = "⚠ Verlauf nicht lesbar.");
+        }
+
+        function oeffne_verlauf(art)
+        {
+            verlauf_art = art;
+            verlauf_tag = "";
+            verlauf_daten = null;
+            verlauf_ablese_zeit = null;
+            document.getElementById('verlauf-titel').innerText = verlauf_arten[art].titel;
+            document.getElementById('verlauf-bild').textContent = "";
+            document.getElementById('verlauf-info').innerText = "Werte werden geladen...";
+            document.getElementById('verlauf-fenster').showModal();
+            lade_verlauf();
+        }
+
+        function schliesse_verlauf()
+        {
+            document.getElementById('verlauf-fenster').close();
+        }
+
+        function blaettere_verlauf(richtung)
+        {
+            if(verlauf_daten === null)
+            {
+                return;
+            }
+            verlauf_tag = tag_verschoben(verlauf_daten.tag, richtung);
+            if(verlauf_tag >= verlauf_daten.heute)
+            {
+                verlauf_tag = "";
+            }
+            verlauf_ablese_zeit = null;
+            lade_verlauf();
+        }
+
+        function verlauf_beruehrt(ereignis)
+        {
+            // Maus nur mit gedrueckter Taste, Finger immer
+            if(verlauf_daten === null || ereignis.buttons === 0)
+            {
+                return;
+            }
+            const rahmen = document.getElementById('verlauf-bild').getBoundingClientRect();
+            const x = (ereignis.clientX - rahmen.left) / rahmen.width * verlauf_masse.breite;
+            verlauf_ablese_zeit = (x - verlauf_x(0)) / (verlauf_x(1440) - verlauf_x(0)) * 1440;
+            zeichne_verlauf();
+        }
+
+        function lade_leistung()
+        {
+            fetch('verlauf.php').then(res => res.json()).then(daten =>
+            {
+                let text = "--";
+                if(daten.watt !== null)
+                {
+                    text = daten.watt.toLocaleString('de-DE') + " W";
+                }
+                document.getElementById('start-leistung').innerText = text;
+            }).catch(e => document.getElementById('start-leistung').innerText = "--");
+        }
+        // ENDE Verlauf als Graph //cld0024
 
         // START Weitere Werte //cld0003
         function zeige_details(werte)
@@ -3132,7 +3419,13 @@ $detail_gruppen =
                     let statEl = document.getElementById('stat-' + key);
                     if (statEl) 
                     { 
-                        if (parseFloat(val) > 0) 
+                        // Status 3: Heizkreispumpe laeuft kurz, um Vorlauf und Ruecklauf zu messen, der Verdichter steht //cld0023
+                        if(key === "Verdichter_Status" && parseFloat(val) === 3)
+                        {
+                            statEl.innerText = "MISST"; 
+                            statEl.classList.remove('active');
+                        }
+                        else if (parseFloat(val) > 0) //cld0023
                         { 
                             statEl.innerText = "AKTIV"; statEl.classList.add('active'); 
                         } 
@@ -3195,6 +3488,7 @@ $detail_gruppen =
 
         function runBurnInProtection() 
         {
+            schliesse_verlauf(); // liegt sonst ueber dem Farbwechsel //cld0024
             const cleaner = document.getElementById('burn-in-cleaner');
             if (cleaner)
             {
@@ -3212,6 +3506,8 @@ $detail_gruppen =
         setInterval(lade_zeiten, 60000); //cld0010
         setInterval(lade_cop, 300000); //cld0011
         setInterval(lade_start_cop, 300000); //cld0015
+        setInterval(lade_leistung, 60000); //cld0024
+        setInterval(lade_verlauf, 60000); //cld0024
         setInterval(pixelShift, 60000); //Pixel shift alle 60Sekunden
         setInterval(updateBurnInTimer, 1000); //Burn in Protection Timer Start  (Zeit wird über initTime Var gesetzt)
 
@@ -3237,6 +3533,24 @@ $detail_gruppen =
         lade_zeiten(); //cld0010
         document.getElementById('cop-bild').addEventListener('click', cop_beruehrt); //cld0011
         lade_cop(); //cld0011
+        // START Verlauf als Graph //cld0024
+        lade_leistung();
+        document.querySelectorAll('[data-verlauf]').forEach(feld =>
+        {
+            feld.addEventListener('click', () => oeffne_verlauf(feld.dataset.verlauf));
+            feld.addEventListener('keydown', ereignis =>
+            {
+                if(ereignis.key === "Enter" || ereignis.key === " ")
+                {
+                    ereignis.preventDefault();
+                    oeffne_verlauf(feld.dataset.verlauf);
+                }
+            });
+        });
+        document.getElementById('verlauf-bild').addEventListener('pointerdown', verlauf_beruehrt);
+        document.getElementById('verlauf-bild').addEventListener('pointermove', verlauf_beruehrt);
+        document.getElementById('verlauf-fenster').addEventListener('close', () => verlauf_daten = null);
+        // ENDE Verlauf als Graph //cld0024
 
         document.getElementById('cmdForm').addEventListener('submit', sende_start); //cld0021
     </script>

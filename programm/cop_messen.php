@@ -1,6 +1,9 @@
 <?php
 /*
     History:
+    31122026    claude: Waerme aus Vorlauf, Ruecklauf und Durchfluss berechnen, der Zaehler der Pumpe steht (cld0004)
+    31122026    claude: Aussentemperatur, Warmwasser und Leistung fuer die Graphen mitschreiben (cld0003)
+    31122026    claude: Nur echter Verdichterlauf zaehlt als Heizen, nicht das kurze Messen von Vorlauf und Ruecklauf (cld0002)
     31122026    claude: Neu, misst Strom (Shelly 3EM) und Waerme (Zaehler der Pumpe) fuer den COP (cld0001)
 
     Der Shelly misst Hauptpumpe und Warmwasser-Waermepumpe zusammen, der Waermezaehler nur die Heizung.
@@ -34,8 +37,13 @@ function lese_shelly($adresse)
 }
 
 // $werte: Name => Wert wie in live_data.json
-function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt)
+// $durchfluss: Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe verwenden //cld0004
+function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt, $durchfluss = 0) //cld0004
 {
+    if($durchfluss > 0 && !isset($werte['Temp. Vorlauf'], $werte['Temp. Ruecklauf'])) //cld0004
+    {
+        return;
+    }
     if($shelly === null || !isset($werte['WMZ_Heizung (kWh)'], $werte['Verdichter_Status'], $werte['Warmwasservorrang']))
     {
         return;
@@ -62,7 +70,9 @@ function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt)
     }
 
     $waermezaehler = (float)$werte['WMZ_Heizung (kWh)'];
-    $heizung_an    = ((float)$werte['Verdichter_Status'] > 0);
+    // 3 = Heizkreispumpe laeuft kurz, um Vorlauf und Ruecklauf zu messen, 6 = Vorregelzeit, 8 = Verdichter laeuft.
+    // Andere Nummern ueber 6 sind nicht bekannt, sie zaehlen mit, damit kein Strom des Verdichters verloren geht
+    $heizung_an    = ((float)$werte['Verdichter_Status'] > 6); //cld0002
     $warmwasser_an = ((float)$werte['Warmwasservorrang'] > 0);
 
     if(isset($stand['zeit']))
@@ -70,6 +80,18 @@ function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt)
         $sekunden = $zeit - $stand['zeit'];
         $strom    = $shelly['kwh'] - $stand['stromzaehler'];
         $waerme   = $waermezaehler - $stand['waermezaehler'];
+        // START Waerme berechnen //cld0004
+        if($durchfluss > 0)
+        {
+            $waerme = 0;
+            if($heizung_an)
+            {
+                // 1 Liter Wasser um 1 Grad erwaermen braucht 1,163 Wh
+                $unterschied = max(0, (float)$werte['Temp. Vorlauf'] - (float)$werte['Temp. Ruecklauf']);
+                $waerme = $durchfluss * 1.163 * $unterschied / 1000 * $sekunden / 3600;
+            }
+        }
+        // ENDE Waerme berechnen //cld0004
 
         // Nach einem Ausfall oder Zaehlerwechsel ist unklar, wer den Strom gebraucht hat: diese Zeit ganz weglassen
         if($sekunden > 0 && $sekunden <= 900 && $strom >= 0 && $waerme >= 0)
@@ -142,3 +164,49 @@ function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt)
     rename($stand_datei . ".neu", $stand_datei);
 }
 // ENDE COP messen //cld0001
+
+// START Verlauf fuer die Graphen //cld0003
+// verlauf/jetzt.json: aktuelle Leistung, jede Minute. verlauf/JJJJ-MM.csv: alle 5 Minuten eine Zeile, ausgewertet von verlauf.php
+function schreibe_verlauf($ordner, $zeit, $shelly, $werte)
+{
+    if(!is_dir($ordner))
+    {
+        mkdir($ordner);
+    }
+
+    // Ohne Antwort vom Shelly bleibt die Leistung leer, damit keine falsche Null entsteht
+    $watt = null;
+    if($shelly !== null)
+    {
+        $watt = round($shelly['watt']);
+    }
+
+    $jetzt_datei = $ordner . "/jetzt.json";
+    $letzte_zeile = 0;
+    if(file_exists($jetzt_datei))
+    {
+        $letzter_stand = json_decode(file_get_contents($jetzt_datei), true);
+        if(isset($letzter_stand['letzte_zeile']))
+        {
+            $letzte_zeile = $letzter_stand['letzte_zeile'];
+        }
+    }
+
+    if(intdiv($zeit, 300) !== intdiv($letzte_zeile, 300))
+    {
+        $letzte_zeile = $zeit;
+        $datei = $ordner . "/" . date('Y-m', $zeit) . ".csv";
+        $text = "";
+        if(!file_exists($datei))
+        {
+            $text = "zeit;aussen;warmwasser;leistung\n";
+        }
+        $text .= date('Y-m-d H:i', $zeit) . ";" . ($werte['Temp. Aussen'] ?? "") . ";" . ($werte['Temp. Brauchwasser'] ?? "") . ";" . $watt . "\n";
+        file_put_contents($datei, $text, FILE_APPEND);
+    }
+
+    // Erst daneben schreiben, dann umbenennen, damit die Website nie eine halbe Datei liest
+    file_put_contents($jetzt_datei . ".neu", json_encode(['zeit' => $zeit, 'watt' => $watt, 'letzte_zeile' => $letzte_zeile]));
+    rename($jetzt_datei . ".neu", $jetzt_datei);
+}
+// ENDE Verlauf fuer die Graphen //cld0003
