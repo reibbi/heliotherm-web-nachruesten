@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    31122026    Grenzwerte: Werte ausserhalb des erlaubten Bereichs werden abgelehnt (HTTP 400).
     Befehlsgabe aus Loxone heraus steuern! Es werden Textfiles für die Befehle geschrieben, welche das Programm websocket.php liest
     21012026    Angepasst, websocket wird nach befehl sofort getriggert.
     26.10.2024 HKR Soll Temperatur erg.
@@ -42,6 +43,44 @@ function crcCalc($string, $isbefehl)
     
     return dechex($crc);
 }
+
+// Erlaubte Bereiche (laut Datenpunkt-Liste in websocket_neu.php)
+$grenzen = [
+    'wwmax'   => [10, 75],
+    'wwmin'   => [5, 45],
+    'hkrsoll' => [10, 25],
+    'modus'   => [0, 7],
+];
+$fehler = [];
+
+// Leer = keine Aenderung. Ungueltige Werte werden gemeldet und nicht gesendet.
+function pruefeWert($name, $wert)
+{
+    global $grenzen, $fehler;
+
+    if (!is_string($wert))
+    {
+        $fehler[] = "$name: ungueltiger Wert";
+        return "";
+    }
+    $wert = trim($wert);
+    if ($wert === "") return "";
+
+    [$min, $max] = $grenzen[$name];
+    // Modus nur als ganze Zahl, sonst Zahl mit optionalen Nachkommastellen (kein 1e3 usw.)
+    $muster = ($name === 'modus') ? '/^\d$/D' : '/^\d+(\.\d+)?$/D';
+    if (!preg_match($muster, $wert) || $wert < $min || $wert > $max)
+    {
+        $fehler[] = "$name: erlaubt ist $min bis $max";
+        return "";
+    }
+    return $wert;
+}
+
+$wwmax   = pruefeWert('wwmax', $wwmax);
+$wwmin   = pruefeWert('wwmin', $wwmin);
+$hkrsoll = pruefeWert('hkrsoll', $hkrsoll);
+$modus   = pruefeWert('modus', $modus);
 
 // --- WW MAX ---
 if (is_numeric($wwmax))
@@ -106,8 +145,18 @@ if (mb_strlen($modus) > 0 && is_numeric($modus))
 // Triggerung der websocket_neu.php im Hintergrund
 if (1)//$trigger_websocket)
 {
-    $cmd = "/usr/bin/php " . $base_dir . "/websocket_neu.php > /dev/null 2>&1 &";
+    // Mit Befehl: Kurzlauf (nur senden und diesen Wert zuruecklesen), sonst komplette Abfrage
+    $modus_arg = $trigger_websocket ? " kurz" : "";
+    $cmd = "/usr/bin/php " . $base_dir . "/websocket_neu.php" . $modus_arg . " > /dev/null 2>&1 &";
     exec($cmd);
-    echo "Befehl gesendet und Abfrage gestartet.";
+    if ($fehler)
+    {
+        http_response_code(400);
+        echo "Abgelehnt: " . implode("; ", $fehler);
+    }
+    else
+    {
+        echo "Befehl gesendet und Abfrage gestartet.";
+    }
 }
 ?>

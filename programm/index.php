@@ -106,6 +106,12 @@
             color: white;
             border-color: var(--ok); 
         }
+        .stoerung 
+        { 
+            background: #dc2626 !important;
+            color: white;
+            border-color: #dc2626; 
+        }
         .control-group 
         { 
             margin-bottom: 12px;
@@ -130,6 +136,8 @@
             font-size: 0.95em;
             box-sizing: border-box; 
         }
+        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         button 
         { 
             background: var(--primary);
@@ -292,6 +300,7 @@
                 <div class="card"><span>Verdichter</span><div id="stat-Verdichter_Status" class="status-pill">AUS</div></div>
                 <div class="card"><span>Heizpumpe</span><div id="stat-Heizkreispumpe" class="status-pill">AUS</div></div>
                 <div class="card"><span>WW Pumpe</span><div id="stat-Warmwasservorrang" class="status-pill">AUS</div></div>
+                <div class="card"><span>Störung</span><div id="text-Stoerung" class="status-pill">--</div></div>
             </div>
             <details>
                 <summary><span><span class="icon-gray">📋</span> Details & Parameter</span></summary>
@@ -316,9 +325,9 @@
                     </div>
                 </div>
                 <div style="display: flex; gap: 8px; margin-bottom:10px;">
-                    <div style="flex: 1;"><label>Heizkreis Soll</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',-1,'HKR Soll_Raum')">-</button><input id="hkrsoll" name="hkrsoll" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',1,'HKR Soll_Raum')">+</button></div></div>
-                    <div style="flex: 1;"><label>Warmwasser Min</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmin',-1,'WW Minimaltemp.')">-</button><input id="wwmin" name="wwmin" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmin',1,'WW Minimaltemp.')">+</button></div></div>
-                    <div style="flex: 1;"><label>Warmwasser Max</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmax',-1,'WW Normaltemp.')">-</button><input id="wwmax" name="wwmax" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmax',1,'WW Normaltemp.')">+</button></div></div>
+                    <div style="flex: 1;"><label>Heizkreis Soll</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',-1,'HKR Soll_Raum')">-</button><input type="number" step="any" min="10" max="25" id="hkrsoll" name="hkrsoll" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('hkrsoll',1,'HKR Soll_Raum')">+</button></div></div>
+                    <div style="flex: 1;"><label>Warmwasser Min</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmin',-1,'WW Minimaltemp.')">-</button><input type="number" step="any" min="5" max="45" id="wwmin" name="wwmin" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmin',1,'WW Minimaltemp.')">+</button></div></div>
+                    <div style="flex: 1;"><label>Warmwasser Max</label><div class="stepper"><button type="button" class="btn-step" onclick="stepVal('wwmax',-1,'WW Normaltemp.')">-</button><input type="number" step="any" min="10" max="75" id="wwmax" name="wwmax" placeholder="--" style="text-align: center;"><button type="button" class="btn-step" onclick="stepVal('wwmax',1,'WW Normaltemp.')">+</button></div></div>
                 </div>
                 <button type="submit" style="height: 35px; font-size: 1.1em;">Senden</button>
             </form>
@@ -363,7 +372,7 @@
         { 
             let i = document.getElementById(id); 
             let v = parseFloat(i.value) || parseFloat(document.getElementById('val-' + k).innerText) || 0; 
-            i.value = v + c; 
+            i.value = Math.min(parseFloat(i.max), Math.max(parseFloat(i.min), v + c)); 
         }
         
         function updateData() 
@@ -375,6 +384,13 @@
                     let val = data[key]; if (val === undefined || val === null) continue;
                     let txtEl = document.getElementById('val-' + key); if (txtEl) txtEl.innerText = val;
                     if (key === "Betriebsart") document.getElementById('text-Betriebsart').innerText = modusNamen[val] || val;
+                    if (key === "Stoerung")
+                    {
+                        const stoerEl = document.getElementById('text-Stoerung');
+                        const aktiv = parseFloat(val) > 0;
+                        stoerEl.innerText = aktiv ? "STÖRUNG" : "KEINE";
+                        stoerEl.classList.toggle('stoerung', aktiv);
+                    }
                     let statEl = document.getElementById('stat-' + key);
                     if (statEl) 
                     { 

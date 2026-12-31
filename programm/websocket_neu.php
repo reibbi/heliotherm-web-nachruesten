@@ -3,6 +3,8 @@
  * Heliotherm Komplett-Steuerung (CLI Version)
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
+ 31122026 Kurzlauf: "php websocket_neu.php kurz" sendet nur wartende Befehle, liest nur diese Werte zurueck und meldet sie sofort an Loxone.
+          Laeuft gerade die normale Abfrage, schiebt diese neue Befehle zwischen zwei Werten ein (immer nur eine Verbindung zur Pumpe).
  21012026 websocket Programm nun vollständig in php kein scripting mehr, also kann es überall ausgeführt werden! /Programmaufruf alle 5min geändert, da die Befehle sowieso sofort getriggert werden.
  
  //Hex Datenpunkte
@@ -22,7 +24,7 @@
         read_array.push('02FDD0E000000A7E4D502C4E523D32323BB0'); //MP,NR=22; Status Heizkreispumpe (Bool 0/1), NAME=Heizkreispumpe
         read_array.push('02FDD0E000000A7E4D502C4E523D32343BBA'); //MP,NR=24; Status Energiequelle Pumpe (Ventilator) (Bool 0/1), NAME=EQ Pumpe (Ventilator)
         read_array.push('02FDD0E000000A7E4D502C4E523D32353BB9'); //MP,NR=25; Status Warmwasservorrang (Bool 0/1), NAME=Warmwasservorrang
-        read_array.push('02FDD0E000000A7E53502C4E523D33313BB6'); //MP,NR=31; Status Stoerung (Bool 0/1), NAME=Stoerung
+        read_array.push('02FDD0E000000A7E4D502C4E523D33313BB6'); //MP,NR=31; Status Stoerung (Bool 0/1), NAME=Stoerung
         read_array.push('02FDD0E000000A7E4D502C4E523D35303BBF'); //MP,NR=50; Status Frischwasserpumpe (Int 0/100), NAME=Frischwasserpumpe
         read_array.push('02FDD0E000000A7E4D502C4E523D35323BB9'); // MP,NR=52; Energiezaehlung Heizung Energieoutput (kWh) (0/12157522), NAME=WMZ_Heizung (kWh)
         read_array.push('02FDD0E000000A7E4D502C4E523D35333BBA'); // MP,NR=53; Energiezaehlung Heizung Energieinput (kWh) (0/12157522), NAME=Stromz_Heizung (kWh)
@@ -117,57 +119,193 @@ $loxurlport  = "1245";
 $base_dir    = __DIR__;
 $max_retries = 3; 
 $delay_us    = 100000; // 100ms (Stabilster Wert für serielle Kommunikation)
+$befehl_max_alter = 900; // Sekunden: aeltere, nie zugestellte Befehle verfallen
+$kurzlauf    = (($argv[1] ?? "") === "kurz");
 
 // --- 0. Instanz-Check (Locking) ---
-$lock_file = $base_dir . "/script.lock";
-$f_lock = fopen($lock_file, "w+");
-
-if (!flock($f_lock, LOCK_EX | LOCK_NB))
+// Die Sperrdatei bleibt absichtlich liegen: wuerde sie geloescht, koennten zwei Laeufe gleichzeitig starten.
+$f_lock = fopen($base_dir . "/script.lock", "c");
+if (!$f_lock)
 {
-    exit("Abbruch: Script laeuft bereits.\n");
+    exit("Abbruch: Sperrdatei nicht beschreibbar.\n");
 }
 
-// --- 1. Befehls-Logik (Alle wartenden Befehle laden) ---
+$warte_bis = microtime(true) + ($kurzlauf ? 30 : 5);
+while (!flock($f_lock, LOCK_EX | LOCK_NB))
+{
+    if (microtime(true) > $warte_bis) exit("Abbruch: Script laeuft bereits.\n");
+    usleep(100000);
+}
+
+// --- 1. Befehls-Logik ---
 $befehl_dir = $base_dir . "/befehle";
-$commands_to_send = [];
+$befehl_fehler = false; // true: ein Befehl wurde gesendet, aber nicht beantwortet
 
-if (file_exists($befehl_dir . "/wwmax.txt"))
+// Alle wartenden Befehle laden: Dateiname => Hex-Befehl
+function lade_befehle()
 {
-    $commands_to_send[] = trim(file_get_contents($befehl_dir . "/wwmax.txt"));
-    unlink($befehl_dir . "/wwmax.txt");
+    global $befehl_dir, $befehl_max_alter;
+    $befehle = [];
+    clearstatcache();
+
+    foreach (["wwmax.txt", "wwmin.txt", "hkrsoll.txt", "modus.txt"] as $datei)
+    {
+        $pfad = $befehl_dir . "/" . $datei;
+        if (!file_exists($pfad)) continue;
+
+        $hex = preg_replace('/\s+/', '', file_get_contents($pfad));
+        if ($hex === "") continue; // wird evtl. gerade geschrieben, naechster Durchgang holt ihn
+
+        if (!ctype_xdigit($hex) || strlen($hex) % 2 !== 0)
+        {
+            echo "Ungueltiger Befehl verworfen: $datei\n";
+            unlink($pfad);
+            continue;
+        }
+        if (time() - filemtime($pfad) > $befehl_max_alter)
+        {
+            echo "Befehl zu alt, verworfen: $datei\n";
+            unlink($pfad);
+            continue;
+        }
+        $befehle[$datei] = $hex;
+    }
+    return $befehle;
 }
-if (file_exists($befehl_dir . "/wwmin.txt"))
+
+// Erst nach dem Senden aufrufen. Wurde inzwischen ein neuer Wert abgelegt, bleibt dieser stehen.
+function befehl_erledigt($pfad, $hex)
 {
-    $commands_to_send[] = trim(file_get_contents($befehl_dir . "/wwmin.txt"));
-    unlink($befehl_dir . "/wwmin.txt");
+    if (file_exists($pfad) && preg_replace('/\s+/', '', file_get_contents($pfad)) === $hex)
+    {
+        unlink($pfad);
+    }
 }
-if (file_exists($befehl_dir . "/hkrsoll.txt"))
+
+// Name und Wert aus einer Antwort der Pumpe holen, null wenn keine Zahl enthalten ist
+function parse_antwort($bin_data)
 {
-    $commands_to_send[] = trim(file_get_contents($befehl_dir . "/hkrsoll.txt"));
-    unlink($befehl_dir . "/hkrsoll.txt");
+    $name = $value = "";
+    foreach (explode(",", $bin_data) as $temp)
+    {
+        if (str_contains($temp, "NAME=")) $name = mb_substr($temp, strpos($temp, "NAME=") + 5);
+        if (str_contains($temp, "VAL="))  $value = mb_substr($temp, strpos($temp, "VAL=") + 4);
+    }
+    $value = preg_replace('/[^0-9\.\-]/', '', $value);
+    return ($name !== "" && is_numeric($value)) ? [$name, $value] : null;
 }
-if (file_exists($befehl_dir . "/modus.txt"))
+
+function sende_loxone($json)
 {
-    $commands_to_send[] = trim(file_get_contents($befehl_dir . "/modus.txt"));
-    unlink($befehl_dir . "/modus.txt");
+    global $loxurl, $loxurlport;
+    $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
+    if (!$sock) return;
+    socket_sendto($sock, $json, strlen($json), 0, $loxurl, (int)$loxurlport);
+    socket_close($sock);
+    echo "An Loxone gesendet: $json\n";
+}
+
+// Leseabfrage fuer einen SP-Datenpunkt bauen
+function lese_frame($nr)
+{
+    $text = "SP,NR=" . $nr . ";";
+    $bin  = hex2bin("02FDD0E00000") . chr(strlen($text) + 1) . chr(0x7E) . $text;
+    $crc  = 0;
+    foreach (str_split($bin) as $z)
+    {
+        $crc ^= ord($z);
+        $crc ^= (ord($z) << 1) & 0xFF;
+    }
+    return $bin . chr($crc);
+}
+
+// Einen Wert in live_data.json austauschen, damit die Website ihn sofort zeigt
+function aktualisiere_live($name, $value)
+{
+    global $base_dir;
+    $datei = $base_dir . "/live_data.json";
+    $alt = @file_get_contents($datei);
+    if (!$alt) return;
+    $neu = preg_replace_callback('/("' . preg_quote($name, '/') . '":)[-0-9.]+/', fn($m) => $m[1] . $value, $alt, 1);
+    if ($neu && $neu !== $alt) file_put_contents($datei, $neu);
+}
+
+// Wartende Befehle senden, jeweils nur diesen Wert zuruecklesen und sofort an Loxone melden.
+// $versucht: in dieser Verbindung schon gesendete Befehle (nicht endlos wiederholen).
+// Rueckgabe: empfangene Antworten (hex), oder false bei Verbindungsfehler
+function bearbeite_befehle($sp, &$versucht)
+{
+    global $befehl_dir, $delay_us, $befehl_fehler;
+    $antworten = [];
+
+    foreach (lade_befehle() as $datei => $hex)
+    {
+        if (($versucht[$datei] ?? "") === $hex) continue;
+        $versucht[$datei] = $hex;
+
+        $bin = hex2bin($hex);
+        echo "Befehl: $datei\n";
+        if (ws_send_frame($sp, $bin) === false) return false;
+        usleep($delay_us);
+        $res = ws_receive_frame($sp);
+        $beantwortet = (bool)$res;
+        if ($res) $antworten[] = bin2hex($res);
+        sleep(1); // Pause fuer Speicherung
+
+        if (!preg_match('/SP,NR=(\d+),VAL=([0-9.\-]+)/', $bin, $soll))
+        {
+            if ($beantwortet) befehl_erledigt($befehl_dir . "/" . $datei, $hex);
+            else $befehl_fehler = true;
+            continue;
+        }
+
+        // Rueckmeldung: genau diesen Wert lesen. Verspaetete andere Antworten werden uebersprungen.
+        $ist = null;
+        if (ws_send_frame($sp, lese_frame($soll[1])) === false) return false;
+        usleep($delay_us);
+        for ($i = 0; $i < 4 && $ist === null; $i++)
+        {
+            $res = ws_receive_frame($sp);
+            if (!$res) break;
+            $beantwortet = true;
+            $antworten[] = bin2hex($res);
+            if (preg_match('/SP,NR=' . $soll[1] . '[,;]/', $res)) $ist = parse_antwort($res);
+        }
+
+        if (!$beantwortet)
+        {
+            $befehl_fehler = true; // Datei bleibt liegen, naechster Lauf versucht es erneut
+            continue;
+        }
+        befehl_erledigt($befehl_dir . "/" . $datei, $hex);
+
+        if ($ist === null)
+        {
+            sende_loxone('{"Befehl_OK":0}');
+            continue;
+        }
+        [$name, $value] = $ist;
+        $ok = abs((float)$value - (float)$soll[2]) < 0.01 ? 1 : 0;
+        aktualisiere_live($name, $value);
+        sende_loxone("{\"$name\":$value,\"Befehl_OK\":$ok}");
+    }
+    return $antworten;
+}
+
+// Hat die laufende Abfrage den Befehl schon erledigt, ist im Kurzlauf nichts mehr zu tun
+if ($kurzlauf && !lade_befehle())
+{
+    exit("Keine wartenden Befehle.\n");
 }
 
 file_put_contents($base_dir . "/alive.txt", "hallo");
 
 // --- 2. Abfrage-Array aufbauen ---
-$read_array = [];
-$read_array[] = '02FDD0E00000057E4C494E3B4C'; // LOGIN
-$read_array[] = '02FDD0E00000057E5249443B70'; // RID
-
-// Befehle einreihen mit Pause-Marker
-if (!empty($commands_to_send))
-{
-    foreach ($commands_to_send as $cmd)
-    {
-        $read_array[] = $cmd;
-        $read_array[] = "PAUSE_1SEC"; 
-    }
-}
+$login_array = [
+    '02FDD0E00000057E4C494E3B4C', // LOGIN
+    '02FDD0E00000057E5249443B70'  // RID
+];
+$logout = '02FDD0E00000067E4C4F55543B92';
 
 // Standard-Abfragen
 $abfragen = [
@@ -178,7 +316,7 @@ $abfragen = [
     '02FDD0E000000A7E4D502C4E523D31323BB5', '02FDD0E000000A7E4D502C4E523D31333BB6',
     '02FDD0E000000A7E4D502C4E523D32303BB6', '02FDD0E000000A7E4D502C4E523D32313BB5',
     '02FDD0E000000A7E4D502C4E523D32323BB0', '02FDD0E000000A7E4D502C4E523D32343BBA',
-    '02FDD0E000000A7E4D502C4E523D32353BB9', '02FDD0E000000A7E53502C4E523D33313BB6',
+    '02FDD0E000000A7E4D502C4E523D32353BB9', '02FDD0E000000A7E4D502C4E523D33313BB6',
     '02FDD0E000000A7E4D502C4E523D35303BBF', '02FDD0E000000A7E4D502C4E523D35323BB9',
     '02FDD0E000000A7E4D502C4E523D35333BBA', '02FDD0E000000A7E4D502C4E523D35343BB3',
     '02FDD0E000000A7E4D502C4E523D35353BB0', '02FDD0E000000A7E4D502C4E523D35363BB5',
@@ -192,8 +330,7 @@ $abfragen = [
     '02FDD0E000000B7E53502C4E523D3137323BCD', '02FDD0E000000B7E53502C4E523D3137333BCE',
     '02FDD0E000000B7E53502C4E523D3232323BC7', '02FDD0E000000B7E53502C4E523D3236333BC8'
 ];
-$read_array = array_merge($read_array, $abfragen);
-$read_array[] = '02FDD0E00000067E4C4F55543B92'; // LOGOUT
+$read_array = array_merge($login_array, $kurzlauf ? [] : $abfragen, [$logout]);
 
 // --- 3. WebSocket Funktionen ---
 function ws_send_frame($sp, $data)
@@ -233,7 +370,7 @@ function ws_receive_frame($sp)
 
 // --- 4. Ablauf mit Retry-Logik & Zeitmessung ---
 $start_time = microtime(true);
-echo "Start: " . date("H:i:s") . "\n";
+echo "Start: " . date("H:i:s") . ($kurzlauf ? " (Kurzlauf)" : "") . "\n";
 
 $attempt = 0;
 $success = false;
@@ -257,23 +394,31 @@ while ($attempt < $max_retries && !$success)
 
         $temp_codes = [];
         $loop_error = false;
+        $versucht = [];
+        $befehl_fehler = false;
         
-        foreach ($read_array as $hex)
+        foreach ($read_array as $i => $hex)
         {
-            if ($hex === "PAUSE_1SEC")
+            // Nach dem Login vor jeder Abfrage: wartende Befehle haben Vorrang
+            if ($i >= count($login_array))
             {
-                echo "Pause fuer Speicherung...\n";
-                sleep(1);
-                continue;
+                $antworten = bearbeite_befehle($sp, $versucht);
+                if ($antworten === false)
+                {
+                    echo "Socket Error bei Befehl\n";
+                    $loop_error = true;
+                    break;
+                }
+                $temp_codes = array_merge($temp_codes, $antworten);
             }
 
-            $hex = preg_replace('/\s+/', '', $hex);
             if (ws_send_frame($sp, hex2bin($hex)) === false)
             {
                 echo "Socket Error bei: $hex\n";
                 $loop_error = true;
                 break;
             }
+            if ($kurzlauf && $hex === $logout) break; // auf die Logout-Antwort nicht warten
             usleep($delay_us); 
             $res = ws_receive_frame($sp);
             if ($res)
@@ -298,56 +443,43 @@ while ($attempt < $max_retries && !$success)
     if (!$success && $attempt < $max_retries) sleep(1);
 }
 
-// --- 5. Datenaufbereitung & Versand ---
-if ($success)
+// Befehl nicht zugestellt: Loxone informieren, die Datei bleibt fuer den naechsten Lauf liegen
+if ((!$success || $befehl_fehler) && lade_befehle())
 {
-    $endwert = "";
+    sende_loxone('{"Befehl_OK":0}');
+}
+
+// --- 5. Datenaufbereitung & Versand (nur normale Abfrage) ---
+if ($success && !$kurzlauf)
+{
+    // Spaetere Antworten ersetzen fruehere, damit jeder Name nur einmal mit dem neuesten Wert vorkommt
+    $werte = [];
     foreach ($received_hex_codes as $hex_line)
     {
-        $bin_data = hex2bin($hex_line);
-        if (!$bin_data) continue;
-        $parts = explode(",", $bin_data);
-        $name = $value = "";
-        foreach ($parts as $temp)
-        {
-            if (str_contains($temp, "NAME=")) $name = mb_substr($temp, strpos($temp, "NAME=") + 5);
-            if (str_contains($temp, "VAL="))  $value = mb_substr($temp, strpos($temp, "VAL=") + 4);
-        }
-        if ($name !== "")
-        {
-            $value = preg_replace('/[^0-9\.\-]/', '', $value);
-            if (is_numeric($value)) $endwert .= "\"$name\":$value,";
-        }
+        $antwort = parse_antwort(hex2bin($hex_line));
+        if ($antwort) $werte[$antwort[0]] = $antwort[1];
     }
 
-    if ($endwert !== "")
+    if ($werte)
     {
+        $endwert = "";
+        foreach ($werte as $name => $value) $endwert .= "\"$name\":$value,";
+
         $loxzeit = time() - strtotime("2009-01-01 00:00:00");
-        $json = "{" . trim($endwert, ",") . ",\"letzte_aktualisierung\":$loxzeit}";
+        $json = "{" . $endwert . "\"letzte_aktualisierung\":$loxzeit}";
         
-        echo "\n#########\n" . $json . "\n########\n";
-        
-        $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
-        if ($sock)
-        {
-            socket_sendto($sock, $json, strlen($json), 0, $loxurl, $loxurlport);
-            socket_close($sock);
-            echo "Daten an Loxone gesendet.\n";
-            
-            // ... nach dem Senden an Loxone ...
-            file_put_contents($base_dir . "/live_data.json", $json);
-        }
+        sende_loxone($json);
+        file_put_contents($base_dir . "/live_data.json", $json);
     }
 }
 
 $duration = round(microtime(true) - $start_time, 2);
 echo "\n--- STATISTIK ---\n";
 echo "Dauer: " . $duration . " Sek.\n";
-echo "Antworten erhalten: " . count($received_hex_codes) . " / " . (count($read_array) - (count($commands_to_send) * 1)) . "\n";
+echo "Antworten erhalten: " . count($received_hex_codes) . "\n";
 echo "Timeouts: " . $total_timeouts . "\n";
 echo "-----------------\n";
 
 flock($f_lock, LOCK_UN);
 fclose($f_lock);
-unlink($lock_file);
 ?>
