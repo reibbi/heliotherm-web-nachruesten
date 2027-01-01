@@ -1,6 +1,9 @@
 <?php
 /*
     History:
+    01012027    claude: Einstellungen: Modell vom Shelly waehlen, umschalten ob die Pumpe ihre Waerme selbst zaehlt. Durchfluss messen
+                hat einen eigenen Knopf und erscheint erst, wenn alles dafuer da ist (cld0046)
+    01012027    claude: Schalter in den Einstellungen zum Ausschalten der Abfrage, solange sie aus ist steht das auf allen Seiten (cld0045)
     01012027    claude: Anleitung neu gegliedert, Einstellungen als Liste (cld0044)
     01012027    claude: Einstellungen verweisen auf die Anleitung (cld0043)
     01012027    claude: Laufende Messung auf allen Seiten sichtbar, vor jeder Aenderung an der Pumpe kommt die Warnung,
@@ -1190,6 +1193,61 @@ if($verbindung['durchfluss'] === "0") //cld0040
             color: var(--text);
             font: inherit; 
         }
+        .schalter-zeile /* cld0045 */
+        { 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--linie); 
+        }
+        .schalter-zeile .auswahl /* cld0045 */
+        { 
+            flex: none;
+            width: 150px;
+            margin: 0; 
+        }
+        .schalter-zeile .auswahl button /* cld0045 */
+        { 
+            flex: 1;
+            min-height: 44px;
+            font-size: 1em; 
+        }
+        .schalter-zeile .auswahl button.aktiv.aus /* cld0045 */
+        { 
+            background: #f59e0b; 
+        }
+        .verbindung-felder .schalter-zeile /* cld0046 */
+        { 
+            flex-wrap: wrap; /* schmale Handys: Tasten unter den Text */
+            margin: 4px 0 0 0;
+            padding: 12px 0 0 0;
+            border-top: 1px solid var(--linie);
+            border-bottom: none; 
+        }
+        .verbindung-felder .schalter-zeile > div:first-child /* cld0046 */
+        { 
+            flex: 1 1 220px; 
+        }
+        .verbindung-felder .schalter-zeile .auswahl /* cld0046 */
+        { 
+            width: 230px; 
+        }
+        .verbindung-felder .schalter-zeile .auswahl button /* cld0046 */
+        { 
+            font-size: 0.85em;
+            white-space: nowrap; 
+        }
+        .verbindung-felder #messen-knopf /* cld0046 */
+        { 
+            min-height: 44px; 
+        }
+        .schalter-zeile .detail-info /* cld0045 */
+        { 
+            margin: 0; 
+        }
         .fenster-inhalt .anleitung-verweis /* cld0043 */
         { 
             margin-bottom: 10px; 
@@ -1781,14 +1839,16 @@ if($verbindung['durchfluss'] === "0") //cld0040
             <ul>
                 <li><b>Wärmepumpe:</b> IP oder Name des Wandlers, Port 4001</li>
                 <li><b>Loxone:</b> IP oder Name des Miniservers und der UDP-Port, auf dem er die Werte empfängt</li>
-                <li><b>Shelly 3EM:</b> IP oder Name, leer lassen, wenn es keinen gibt</li>
+                <li><b>Shelly:</b> IP oder Name, leer lassen, wenn es keinen gibt</li>
+                <li><b>Modell:</b> dreiphasige Wärmepumpe mit 3EM, Pro 3EM oder 3EM Gen3, einphasige mit einem EM, dort zählt nur der erste Kanal. Getestet ist nur der 3EM der ersten Generation. Am Shelly darf kein Passwort eingestellt sein</li> <!-- cld0046 -->
                 <li><b>Warmwasser:</b> eigene Wärmepumpe oder macht die Heizungs-Wärmepumpe mit</li>
-                <li><b>Durchfluss:</b> in l/h oder 0, wenn die Wärmepumpe ihre Wärmemenge richtig meldet</li>
+                <li><b>Wärmemenge:</b> „Pumpe zählt“, wenn die Wärmepumpe ihre Wärme richtig meldet, sonst „Durchfluss“ und l/h eintragen</li> <!-- cld0046 -->
             </ul>
             <p>Danach „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.</p>
+            <p><b>Abfrage ausschalten:</b> zum Beispiel, wenn der Techniker an der Schnittstelle arbeitet oder ein anderes Gerät die Wärmepumpe abfragt. Es darf immer nur eines abfragen.</p> <!-- cld0045 -->
 
             <h3 id="info-durchfluss">5. Durchfluss messen</h3> <!-- cld0038 cld0041 -->
-            <p>Nur nötig, wenn „Wärme Heizung“ auf „Werte und Info“ nicht steigt, obwohl der Verdichter läuft.</p>
+            <p>Nur nötig, wenn „Wärme Heizung“ auf „Werte und Info“ nicht steigt, obwohl der Verdichter läuft. Steigt der Wert, in den Einstellungen „Pumpe zählt“ wählen. Den Shelly braucht es für den COP trotzdem, er misst den Strom.</p> <!-- cld0046 -->
             <h4>Durchfluss bestimmen</h4>
             <p>Alle Heizkreise öffnen, die Heizkreispumpe läuft wie immer.</p>
             <ul>
@@ -1798,7 +1858,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             </ul>
             <h4>Prüfen und eintragen</h4>
             <ol>
-                <li>In den Einstellungen auf „Messen“ tippen und die Messung starten.</li>
+                <li>In den Einstellungen auf „Durchfluss messen“ tippen und die Messung starten.</li>
                 <li>Warten, bis der Verdichter 40 Minuten am Stück nur für die Heizung gelaufen ist. Auf Wunsch wird der Raum Soll so lange erhöht und danach zurückgestellt.</li>
                 <li>Den Durchfluss eintippen. Die Seite zeigt Heizleistung und COP dazu.</li>
                 <li>Passt die Heizleistung ungefähr zum Typenschild, übernehmen und speichern.</li>
@@ -1815,7 +1875,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <li><b>Start:</b> mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen</li>
                 <li><b>Verlauf:</b> Werte mit › antippen</li>
                 <li><b>Heizkurve und Zeiten:</b> erst ändern, dann „Senden“</li>
-                <li><b>COP:</b> braucht einen Shelly 3EM und erscheint erst, wenn etwas berechnet ist</li>
+                <li><b>COP:</b> braucht einen Shelly und erscheint erst, wenn etwas berechnet ist</li>
             </ul>
 
             <h3>7. Loxone</h3>
@@ -1835,6 +1895,18 @@ if($verbindung['durchfluss'] === "0") //cld0040
         </div>
         <div class="fenster-inhalt">
             <p class="anleitung-verweis">Wie alles angeschlossen und eingestellt wird, steht in der <button type="button" class="text-knopf" onclick="zeige_anleitung('info-anschliessen')">Anleitung</button>.</p> <!-- cld0043 -->
+            <!-- START Abfrage ein- und ausschalten, gilt sofort ohne Speichern --> <!-- cld0045 -->
+            <div class="schalter-zeile">
+                <div>
+                    <b>Abfrage der Wärmepumpe</b>
+                    <div class="detail-info">Bei „Aus“ kommen keine neuen Werte und es gehen keine Befehle an die Wärmepumpe, auch nicht von Loxone. Die Heizung selbst läuft normal weiter.</div>
+                </div>
+                <div class="auswahl">
+                    <button type="button" id="abfrage-an" onclick="schalte_abfrage('an')" aria-pressed="false" disabled>An</button>
+                    <button type="button" id="abfrage-aus" class="aus" onclick="schalte_abfrage('aus')" aria-pressed="false" disabled>Aus</button>
+                </div>
+            </div>
+            <!-- ENDE Abfrage ein- und ausschalten --> <!-- cld0045 -->
             <div class="verbindung-felder">
                 <div>
                     <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
@@ -1853,8 +1925,16 @@ if($verbindung['durchfluss'] === "0") //cld0040
                     <input type="text" id="loxone_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
                 </div>
                 <div class="feld-breit"> <!-- cld0038 -->
-                    <label for="shelly_adresse">Shelly 3EM: IP oder Name, leer = kein COP</label>
+                    <label for="shelly_adresse">Shelly: IP oder Name, leer = kein COP</label>
                     <input type="text" id="shelly_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="feld-breit"> <!-- cld0046 -->
+                    <label for="shelly_modell">Modell vom Shelly</label>
+                    <select id="shelly_modell">
+                        <option value="3em">3EM (erste Generation), dreiphasig</option>
+                        <option value="pro3em">Pro 3EM oder 3EM Gen3, dreiphasig</option>
+                        <option value="em">EM, Pro EM, EM Gen3 oder Gen4, einphasig</option>
+                    </select>
                 </div>
                 <div class="feld-breit"> <!-- cld0039 -->
                     <label for="warmwasser_pumpe">Warmwasser</label>
@@ -1864,11 +1944,23 @@ if($verbindung['durchfluss'] === "0") //cld0040
                         <option value="gemeinsam">Macht die Heizungs-Wärmepumpe mit</option>
                     </select>
                 </div>
-                <div> <!-- cld0038 -->
-                    <label for="durchfluss">Durchfluss Heizkreis in l/h, 0 = Wärmezähler der Pumpe</label>
+                <!-- START Woher die Waermemenge kommt. Gespeichert wird nur der Durchfluss, 0 = Pumpe zaehlt --> <!-- cld0046 -->
+                <div class="schalter-zeile feld-breit">
+                    <div>
+                        <b>Wärmemenge für den COP</b>
+                        <div id="waerme-text" class="detail-info"></div>
+                    </div>
+                    <div class="auswahl">
+                        <button type="button" id="waerme-pumpe" onclick="waehle_waerme(true)" aria-pressed="false">Pumpe zählt</button>
+                        <button type="button" id="waerme-durchfluss" onclick="waehle_waerme(false)" aria-pressed="false">Durchfluss</button>
+                    </div>
+                </div>
+                <!-- ENDE Woher die Waermemenge kommt --> <!-- cld0046 -->
+                <div id="durchfluss-feld" class="feld-breit"> <!-- cld0038 cld0046 -->
+                    <label for="durchfluss">Gemessener Durchfluss im Heizkreis in l/h</label>
                     <input type="text" id="durchfluss" inputmode="numeric" maxlength="5" autocomplete="off">
                 </div>
-                <button type="button" id="messen-knopf" onclick="oeffne_messen()" disabled>Messen</button> <!-- cld0038 cld0039 -->
+                <button type="button" id="messen-knopf" class="feld-breit" onclick="oeffne_messen()" hidden>Durchfluss messen</button> <!-- cld0038 cld0039 cld0046 -->
                 <div id="messen-bedingungen" class="detail-info feld-breit"></div> <!-- cld0039 -->
             </div>
             <div class="info-tasten verbindung-tasten"> <!-- cld0037 -->
@@ -1941,6 +2033,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <div id="verlauf-info" class="detail-info" role="status"></div>
     </dialog>
     <!-- ENDE Verlauf als Graph --> <!-- cld0024 -->
+    <div id="abfrage-balken" class="messung-balken" role="status" hidden> <!-- cld0045 -->
+        <span class="messung-balken-text"><b>Abfrage ausgeschaltet.</b> <span id="abfrage-balken-text"></span></span>
+        <button type="button" onclick="schalte_abfrage('an')">Einschalten</button>
+    </div>
     <!-- START Laufende Messung, auf allen Seiten zu sehen --> <!-- cld0042 -->
     <div id="messung-balken" class="messung-balken" role="status" hidden>
         <span class="messung-punkt"></span>
@@ -2311,7 +2407,9 @@ if($verbindung['durchfluss'] === "0") //cld0040
         // ENDE Drei Seiten zum Wischen //cld0005
 
         // START Anleitung, Adressen und Ports //cld0036
-        const verbindung_felder = ['pumpe_adresse', 'pumpe_port', 'loxone_adresse', 'loxone_port', 'shelly_adresse', 'durchfluss', 'warmwasser_pumpe']; //cld0038 //cld0039
+        const verbindung_felder = ['pumpe_adresse', 'pumpe_port', 'loxone_adresse', 'loxone_port', 'shelly_adresse', 'durchfluss', 'warmwasser_pumpe', 'shelly_modell']; //cld0038 //cld0039 //cld0046
+        let pumpe_zaehlt = false;  // Waermemenge kommt von der Pumpe, dann braucht es keinen Durchfluss //cld0046
+        let messen_bereit = false; // alles zum Messen da //cld0046
         let verbindung_standard = null;
 
         function schliesse_fenster(name)
@@ -2337,7 +2435,45 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 document.getElementById(feld).value = werte[feld];
             });
+            // START 0 steht fuer die Pumpe und soll nicht als Durchfluss im Feld stehen //cld0046
+            const zaehlt = (werte.durchfluss === "0");
+            if(zaehlt)
+            {
+                document.getElementById('durchfluss').value = "";
+            }
+            waehle_waerme(zaehlt);
+            // ENDE 0 steht fuer die Pumpe //cld0046
         }
+
+        // START Woher die Waermemenge kommt //cld0046
+        function waehle_waerme(zaehlt)
+        {
+            pumpe_zaehlt = zaehlt;
+            const knopf_pumpe = document.getElementById('waerme-pumpe');
+            const knopf_durchfluss = document.getElementById('waerme-durchfluss');
+            knopf_pumpe.classList.toggle('aktiv', zaehlt);
+            knopf_durchfluss.classList.toggle('aktiv', !zaehlt);
+            knopf_pumpe.setAttribute('aria-pressed', zaehlt);
+            knopf_durchfluss.setAttribute('aria-pressed', !zaehlt);
+
+            let text = "Wird aus Durchfluss, Vorlauf und Rücklauf berechnet.";
+            if(zaehlt)
+            {
+                text = "Kommt vom Wärmezähler der Pumpe, ein Durchfluss ist nicht nötig.";
+            }
+            document.getElementById('waerme-text').innerText = text;
+            document.getElementById('durchfluss-feld').hidden = zaehlt;
+            zeige_messen_knopf();
+        }
+
+        // Eine laufende Messung bleibt immer erreichbar, sonst koennte man sie hier nicht abbrechen
+        function zeige_messen_knopf()
+        {
+            const laeuft = (messung_stand !== null && messung_stand.aktiv);
+            document.getElementById('messen-knopf').hidden = !laeuft && (pumpe_zaehlt || !messen_bereit);
+            document.getElementById('messen-bedingungen').hidden = pumpe_zaehlt;
+        }
+        // ENDE Woher die Waermemenge kommt //cld0046
 
         function uebernehme_verbindung(antwort)
         {
@@ -2369,8 +2505,46 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 daten[feld] = document.getElementById(feld).value.trim();
             });
+            if(pumpe_zaehlt) //cld0046
+            {
+                daten.durchfluss = "0";
+            }
             return daten;
         }
+
+        // START Abfrage ein- und ausschalten //cld0045
+        function zeige_abfrage(ist_aus)
+        {
+            const knopf_an = document.getElementById('abfrage-an');
+            const knopf_aus = document.getElementById('abfrage-aus');
+            knopf_an.disabled = false;
+            knopf_aus.disabled = false;
+            knopf_an.classList.toggle('aktiv', !ist_aus);
+            knopf_aus.classList.toggle('aktiv', ist_aus);
+            knopf_an.setAttribute('aria-pressed', !ist_aus);
+            knopf_aus.setAttribute('aria-pressed', ist_aus);
+            document.getElementById('abfrage-balken').hidden = !ist_aus;
+            document.getElementById('abfrage-balken-text').innerText = "Die Werte sind nicht aktuell.";
+        }
+
+        // Der Balken ist auch ohne offene Einstellungen da, deshalb steht die Meldung an beiden Stellen
+        function abfrage_meldung(text)
+        {
+            verbindung_meldung(text);
+            document.getElementById('abfrage-balken-text').innerText = text;
+        }
+
+        // Nur den Schalter neu laden, halb ausgefuellte Felder darunter bleiben stehen
+        function schalte_abfrage(wert)
+        {
+            let erfolg = "✅ Abfrage eingeschaltet. Neue Werte kommen in spätestens einer Minute.";
+            if(wert === 'aus')
+            {
+                erfolg = "✅ Abfrage ausgeschaltet.";
+            }
+            sende_an_speicher('verbindung.php', { abfrage: wert }, erfolg, abfrage_meldung, lade_messung);
+        }
+        // ENDE Abfrage ein- und ausschalten //cld0045
 
         // START Durchfluss messen //cld0039
         let messen_ergebnis = null; // letzte Messung
@@ -2401,10 +2575,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 document.getElementById('messung-balken-text').innerText = messung_text(messung_stand);
             }
 
-            let knopf_text = "Messen";
+            let knopf_text = "Durchfluss messen"; //cld0046
             if(laeuft)
             {
-                knopf_text = "Läuft...";
+                knopf_text = "Messung läuft..."; //cld0046
             }
             document.getElementById('messen-knopf').innerText = knopf_text;
             document.getElementById('messen-knopf').classList.toggle('messen-laeuft', laeuft);
@@ -2503,11 +2677,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
             const laeuft = (messung !== null && messung.aktiv);
             messung_stand = messung; //cld0042
             zeige_messung_balken(); //cld0042
-            document.getElementById('messen-knopf').disabled = (!antwort.bereit && !laeuft);
+            zeige_abfrage(antwort.abfrage_aus); //cld0045
+            messen_bereit = antwort.bereit; //cld0046
+            zeige_messen_knopf(); //cld0046
             let fehlt = "";
             if(!antwort.bereit)
             {
-                fehlt = "Messen geht, sobald das hier überall passt:";
+                fehlt = "Durchfluss messen geht, sobald das hier überall passt:"; //cld0046
                 antwort.bedingungen.forEach(bedingung =>
                 {
                     let zeichen = "⚠ ";

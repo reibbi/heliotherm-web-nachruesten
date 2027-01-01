@@ -1,6 +1,8 @@
 <?php
 /*
     History:
+    01012027    claude: Messen nur, wenn auch Vorlauf, Ruecklauf und Verdichter gemeldet werden (cld0003)
+    01012027    claude: Kein Messen bei ausgeschalteter Abfrage, Stand des Schalters wird mitgeliefert (cld0002)
     01012027    claude: Neu, startet und zeigt die Messung fuer den Durchfluss (cld0001)
 
     GET                               liefert, ob gemessen werden kann, und den Stand der Messung.
@@ -32,7 +34,7 @@ function lies_json_datei($datei)
     return $daten;
 }
 
-// Ohne diese drei Punkte gibt es keine Messung
+// Ohne diese Punkte gibt es keine Messung
 function pruefe_bedingungen()
 {
     global $hoechstes_alter;
@@ -42,9 +44,14 @@ function pruefe_bedingungen()
 
     $pumpe_ok = (file_exists($live_datei) && time() - filemtime($live_datei) < $hoechstes_alter);
     $strom_ok = (isset($strom['zeit'], $strom['watt']) && time() - $strom['zeit'] < $hoechstes_alter);
+    // Ohne diese Werte laesst sich nichts berechnen //cld0003
+    $werte = lies_json_datei($live_datei);
+    $werte_ok = isset($werte['Temp. Vorlauf'], $werte['Temp. Ruecklauf'], $werte['Verdichter_Status'], $werte['Warmwasservorrang']);
     return
     [
+        ['ok' => !ist_abfrage_aus(), 'text' => "Abfrage ist eingeschaltet"], //cld0002
         ['ok' => $pumpe_ok, 'text' => "Wärmepumpe antwortet"],
+        ['ok' => $werte_ok, 'text' => "Vorlauf, Rücklauf und Verdichter werden gemeldet"], //cld0003
         ['ok' => $strom_ok, 'text' => "Leistung vom Shelly kommt an"],
         ['ok' => $verbindung['warmwasser_pumpe'] !== "", 'text' => "Angabe zum Warmwasser ist gespeichert"]
     ];
@@ -138,5 +145,5 @@ if(!$messung)
     $messung = null;
 }
 antworte(200, ['bedingungen' => $bedingungen, 'bereit' => $bereit, 'messung' => $messung,
-    'raum_alt' => $raum_alt, 'raum_neu' => $raum_neu, 'grund' => $grund]);
+    'raum_alt' => $raum_alt, 'raum_neu' => $raum_neu, 'grund' => $grund, 'abfrage_aus' => ist_abfrage_aus()]); //cld0002
 // ENDE Messung //cld0001

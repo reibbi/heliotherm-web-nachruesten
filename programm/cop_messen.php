@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Auch neuere und einphasige Shellys, nach einem Tausch zaehlt der Sprung im Zaehler nicht mit (cld0006)
     01012027    claude: Messung fuer den Durchfluss, nur wenn sie auf der Website gestartet wurde. Der Raum Soll
                 wird dafuer auf Wunsch erhoeht und danach immer zurueckgestellt (cld0005)
     31122026    claude: Waerme aus Vorlauf, Ruecklauf und Durchfluss berechnen, der Zaehler der Pumpe steht (cld0004)
@@ -14,29 +15,77 @@
 */
 
 // START COP messen //cld0001
-// Rueckgabe: ['watt' => Leistung, 'kwh' => Zaehlerstand] aller drei Phasen, null wenn nicht lesbar
-function lese_shelly($adresse)
+// START Shelly lesen: je Modell stehen die Messwerte an einer anderen Stelle //cld0006
+// 3em    = Shelly 3EM der ersten Generation, alle drei Phasen
+// pro3em = Shelly Pro 3EM und 3EM Gen3, alle drei Phasen
+// em     = Shelly EM, Pro EM, EM Gen3, EM Gen4 und EM Mini Gen4, nur der erste Kanal
+// Rueckgabe: ['watt' => Leistung, 'kwh' => Zaehlerstand], null wenn nicht lesbar
+function lese_shelly($adresse, $modell)
 {
-    $umgebung = stream_context_create(['http' => ['timeout' => 3]]);
-    $status = json_decode((string)@file_get_contents("http://" . $adresse . "/status", false, $umgebung), true);
-    if(!isset($status['emeters']) || count($status['emeters']) !== 3)
+    if($modell === "3em")
     {
-        return null;
+        $status = hole_shelly_status($adresse, "/status");
+        return summe_shelly_alt($status, 3);
     }
 
+    $status = hole_shelly_status($adresse, "/rpc/Shelly.GetStatus");
+    if($modell === "pro3em")
+    {
+        if(isset($status['em:0']['total_act_power'], $status['emdata:0']['total_act']))
+        {
+            return ['watt' => $status['em:0']['total_act_power'], 'kwh' => $status['emdata:0']['total_act'] / 1000];
+        }
+        // Im Shelly auf drei einzelne Phasen gestellt (Profil monophase)
+        return summe_shelly_neu($status, 3);
+    }
+
+    if($status === null)
+    {
+        // Der Shelly EM der ersten Generation kennt die neue Adresse nicht
+        return summe_shelly_alt(hole_shelly_status($adresse, "/status"), 1);
+    }
+    return summe_shelly_neu($status, 1);
+}
+
+function hole_shelly_status($adresse, $pfad)
+{
+    $umgebung = stream_context_create(['http' => ['timeout' => 3]]);
+    return json_decode((string)@file_get_contents("http://" . $adresse . $pfad, false, $umgebung), true);
+}
+
+// Erste Generation: fehlt eine Phase, lieber gar kein Wert als ein zu kleiner
+function summe_shelly_alt($status, $anzahl)
+{
     $watt = 0;
     $wattstunden = 0;
-    foreach($status['emeters'] as $phase)
+    for($i = 0; $i < $anzahl; $i++)
     {
-        if(empty($phase['is_valid']))
+        if(empty($status['emeters'][$i]['is_valid']))
         {
             return null;
         }
-        $watt += $phase['power'];
-        $wattstunden += $phase['total'];
+        $watt += $status['emeters'][$i]['power'];
+        $wattstunden += $status['emeters'][$i]['total'];
     }
     return ['watt' => $watt, 'kwh' => $wattstunden / 1000];
 }
+
+function summe_shelly_neu($status, $anzahl)
+{
+    $watt = 0;
+    $wattstunden = 0;
+    for($i = 0; $i < $anzahl; $i++)
+    {
+        if(!isset($status['em1:' . $i]['act_power'], $status['em1data:' . $i]['total_act_energy']))
+        {
+            return null;
+        }
+        $watt += $status['em1:' . $i]['act_power'];
+        $wattstunden += $status['em1data:' . $i]['total_act_energy'];
+    }
+    return ['watt' => $watt, 'kwh' => $wattstunden / 1000];
+}
+// ENDE Shelly lesen //cld0006
 
 // $werte: Name => Wert wie in live_data.json
 // $durchfluss: Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe verwenden //cld0004
@@ -96,7 +145,9 @@ function verbuche_cop($ordner, $zeit, $shelly, $werte, $warmwasser_watt, $durchf
         // ENDE Waerme berechnen //cld0004
 
         // Nach einem Ausfall oder Zaehlerwechsel ist unklar, wer den Strom gebraucht hat: diese Zeit ganz weglassen
-        if($sekunden > 0 && $sekunden <= 900 && $strom >= 0 && $waerme >= 0)
+        // Ein anderer Shelly hat einen anderen Zaehlerstand: mehr als 50 kW kann keine Waermepumpe gebraucht haben //cld0006
+        $strom_maximum = 50 * $sekunden / 3600; //cld0006
+        if($sekunden > 0 && $sekunden <= 900 && $strom >= 0 && $strom <= $strom_maximum && $waerme >= 0) //cld0006
         {
             $stand['waerme'] += $waerme;
 

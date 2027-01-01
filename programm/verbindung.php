@@ -1,13 +1,16 @@
 <?php
 /*
     History:
+    01012027    claude: Shelly wird mit dem gewaehlten Modell getestet (cld0004)
+    01012027    claude: Abfrage der Waermepumpe ein- und ausschalten (cld0003)
     01012027    claude: Kommunikation mit Waermepumpe, Loxone und Shelly testen (cld0002)
     01012027    claude: Neu, speichert die Adressen und Ports von Waermepumpe, Loxone und Shelly (cld0001)
 
     GET  liefert die aktuellen Adressen und dazu den Standard.
     POST (JSON) mit pumpe_adresse, pumpe_port, loxone_adresse, loxone_port, shelly_adresse, durchfluss,
-    warmwasser_pumpe   speichert sie.
+    warmwasser_pumpe, shelly_modell   speichert sie.
     POST mit testen dazu   prueft die Verbindungen und speichert nichts.
+    POST nur mit abfrage: "an" oder "aus"   schaltet die Abfrage um, alles andere bleibt wie gespeichert.
     websocket_neu.php liest sie bei jedem Lauf neu, sie gelten also ab der naechsten Abfrage.
 */
 
@@ -69,7 +72,7 @@ function teste_loxone($adresse)
     return ['ok' => true, 'text' => "erreichbar. Ob Daten ankommen, sieht man in Loxone"];
 }
 
-function teste_shelly($adresse)
+function teste_shelly($adresse, $modell) //cld0004
 {
     if($adresse === "")
     {
@@ -77,10 +80,10 @@ function teste_shelly($adresse)
     }
 
     require_once __DIR__ . "/cop_messen.php";
-    $shelly = lese_shelly($adresse);
+    $shelly = lese_shelly($adresse, $modell); //cld0004
     if($shelly === null)
     {
-        return ['ok' => false, 'text' => "antwortet nicht wie ein Shelly 3EM"];
+        return ['ok' => false, 'text' => "liefert keine Messwerte. Adresse und Modell prüfen, am Shelly darf kein Passwort eingestellt sein"]; //cld0004
     }
     return ['ok' => true, 'text' => "antwortet, Leistung " . round($shelly['watt']) . " W"];
 }
@@ -89,6 +92,32 @@ function teste_shelly($adresse)
 if($_SERVER['REQUEST_METHOD'] === 'POST')
 {
     $eingabe = lies_json_eingabe();
+    $gespeichert = lies_verbindung($verbindung_datei); //cld0003
+
+    // START Abfrage ein- und ausschalten //cld0003
+    if(isset($eingabe['abfrage']))
+    {
+        if(!verbindung_gueltig('abfrage', $eingabe['abfrage']))
+        {
+            antworte(400, ['fehler' => verbindung_name('abfrage') . ' ist nicht gültig']);
+        }
+        // Ohne Abfrage koennte der erhoehte Raum Soll nicht mehr zurueckgestellt werden
+        $messung = null;
+        if(file_exists(__DIR__ . "/messung.json"))
+        {
+            $messung = json_decode(file_get_contents(__DIR__ . "/messung.json"), true);
+        }
+        if($eingabe['abfrage'] === "aus" && !empty($messung['aktiv']))
+        {
+            antworte(400, ['fehler' => 'Gerade läuft eine Messung. Zuerst abbrechen und warten, bis der Raum Soll zurückgestellt ist.']);
+        }
+        $gespeichert['abfrage'] = $eingabe['abfrage'];
+        speichere($verbindung_datei, $gespeichert);
+        antworte(200, ['verbindung' => $gespeichert, 'standard' => verbindung_standard()]);
+    }
+    // ENDE Abfrage ein- und ausschalten //cld0003
+
+    $eingabe['abfrage'] = $gespeichert['abfrage']; // Speichern und Testen lassen den Schalter, wie er ist //cld0003
     $neu = pruefe_eingabe($eingabe);
 
     if(isset($eingabe['testen'])) //cld0002
@@ -97,7 +126,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
         [
             'Wärmepumpe' => teste_waermepumpe($neu['pumpe_adresse'], $neu['pumpe_port']),
             'Loxone'     => teste_loxone($neu['loxone_adresse']),
-            'Shelly'     => teste_shelly($neu['shelly_adresse'])
+            'Shelly'     => teste_shelly($neu['shelly_adresse'], $neu['shelly_modell']) //cld0004
         ]]);
     }
     speichere($verbindung_datei, $neu);

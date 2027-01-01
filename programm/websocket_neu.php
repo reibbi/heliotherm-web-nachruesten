@@ -4,6 +4,8 @@
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
  History:
+ 01012027    claude: Modell vom Shelly kommt aus den Einstellungen (cld0020)
+ 01012027    claude: Ist die Abfrage in den Einstellungen ausgeschaltet, endet das Programm sofort, nur der Testlauf geht (cld0019)
  01012027    claude: Messung fuer den Durchfluss, wenn sie auf der Website gestartet wurde (cld0018)
  01012027    claude: Durchfluss kommt auch aus den Einstellungen der Website (cld0017)
  01012027    claude: Testlauf "php websocket_neu.php test ADRESSE PORT" prueft die Verbindung, liest nur die Aussentemperatur (cld0016)
@@ -137,7 +139,7 @@ $websocketip = $verbindung['pumpe_adresse'];
 $websockport = $verbindung['pumpe_port'];
 $loxurl      = $verbindung['loxone_adresse'];
 $loxurlport  = $verbindung['loxone_port'];
-$shelly_adresse  = $verbindung['shelly_adresse']; // Shelly 3EM, leer = kein COP //cld0012
+$shelly_adresse  = $verbindung['shelly_adresse']; // leer = kein COP //cld0012
 // ENDE Adressen und Ports //cld0015
 $warmwasser_watt = 600; // Startwert fuer die Leistung der Warmwasser-Waermepumpe, wird im Betrieb genauer gelernt //cld0012
 $durchfluss = (int)$verbindung['durchfluss']; // Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe //cld0014 //cld0017
@@ -154,6 +156,11 @@ if($testlauf)
     $websockport = $argv[3];
 }
 // ENDE Testlauf //cld0016
+// Nichts an die Waermepumpe, nichts an Loxone und nichts mitschreiben //cld0019
+if($verbindung['abfrage'] === "aus" && !$testlauf)
+{
+    exit(0);
+}
 
 // --- 0. Instanz-Check (Locking) ---
 // START Sperre: die Datei bleibt liegen, sonst koennten zwei Laeufe gleichzeitig starten //cld0004
@@ -1241,7 +1248,7 @@ if($success && !$kurzlauf) //cld0003
         $shelly = null; //cld0013
         if($shelly_adresse !== "")
         {
-            $shelly = lese_shelly($shelly_adresse); //cld0013
+            $shelly = lese_shelly($shelly_adresse, $verbindung['shelly_modell']); //cld0013 //cld0020
             verbuche_cop($base_dir . "/messwerte", time(), $shelly, $werte, $warmwasser_watt, $durchfluss); //cld0013 //cld0014
         }
         // ENDE COP //cld0012

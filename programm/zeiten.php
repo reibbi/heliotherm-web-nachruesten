@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Senden wird abgelehnt, solange die Abfrage ausgeschaltet ist (cld0002)
     31122026    claude: Neu, Zeitprogramme der Waermepumpe anzeigen, aendern und als Standard merken (cld0001)
 
     GET  liefert die zuletzt gelesenen Zeitprogramme und den Standard.
@@ -148,6 +149,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
                 antworte(400, ['fehler' => 'Unbekannter Tag']);
             }
             $tage[$tag] = baue_tag($fenster_liste);
+        }
+
+        if(ist_abfrage_aus()) //cld0002
+        {
+            antworte(503, ['fehler' => 'Die Abfrage ist in den Einstellungen ausgeschaltet']);
         }
 
         // START Senden: die Vorschau ersetzt diesen Teil

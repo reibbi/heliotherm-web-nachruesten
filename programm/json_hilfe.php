@@ -1,6 +1,8 @@
 <?php
 /*
     History:
+    01012027    claude: Modell vom Shelly einstellbar (cld0008)
+    01012027    claude: Einstellung, ob die Waermepumpe abgefragt wird, dazu ist_abfrage_aus (cld0007)
     01012027    claude: Einstellung, ob das Warmwasser eine eigene Waermepumpe hat (cld0006)
     01012027    claude: Durchfluss des Heizkreises gehoert zu den Einstellungen (cld0005)
     01012027    claude: Adressen und Ports lesen und pruefen, fuer verbindung.php und websocket_neu.php (cld0004)
@@ -127,12 +129,14 @@ function verbindung_standard()
         'pumpe_port'     => "4001",
         'loxone_adresse' => "loxone.local",
         'loxone_port'    => "1245",
-        'shelly_adresse' => "shelly.local", // Shelly 3EM, leer = kein COP
+        'shelly_adresse' => "shelly.local", // leer = kein COP
         // Mit dem Knopf der Heizkreispumpe (Wilo Stratos PARA 1-7) bestimmt am 31.12.2026: Stufe 7, 6 und 5 gleich, bei Stufe 4
         // steigt der Unterschied Vorlauf/Ruecklauf von 4,4 auf 4,8. Die Anlage hat also knapp 5 m Widerstand, laut Kennlinie
         // rund 2500 l/h. Gilt nur, solange der Knopf auf 7 steht
         'durchfluss'     => "2500", // Liter pro Stunde, 0 = Waermezaehler der Pumpe verwenden //cld0005
-        'warmwasser_pumpe' => "eigen" // eigen, gemeinsam oder leer = nicht bekannt //cld0006
+        'warmwasser_pumpe' => "eigen", // eigen, gemeinsam oder leer = nicht bekannt //cld0006
+        'abfrage'        => "an", // an oder aus, umgeschaltet mit dem Schalter in den Einstellungen //cld0007
+        'shelly_modell'  => "3em" // 3em, pro3em oder em, siehe lese_shelly in cop_messen.php //cld0008
     ];
 }
 
@@ -145,8 +149,10 @@ function verbindung_name($feld)
         'loxone_adresse' => "Adresse von Loxone",
         'loxone_port'    => "Port von Loxone",
         'shelly_adresse' => "Adresse vom Shelly",
-        'durchfluss'     => "Durchfluss (0 oder 100 bis 20000)", //cld0005
-        'warmwasser_pumpe' => "Angabe zum Warmwasser" //cld0006
+        'durchfluss'     => "Durchfluss (100 bis 20000 l/h)", //cld0005
+        'warmwasser_pumpe' => "Angabe zum Warmwasser", //cld0006
+        'abfrage'        => "Schalter für die Abfrage", //cld0007
+        'shelly_modell'  => "Modell vom Shelly" //cld0008
     ];
     return $namen[$feld];
 }
@@ -160,6 +166,14 @@ function verbindung_gueltig($feld, $wert)
     if($feld === 'warmwasser_pumpe') //cld0006
     {
         return in_array($wert, ["", "eigen", "gemeinsam"], true);
+    }
+    if($feld === 'abfrage') //cld0007
+    {
+        return in_array($wert, ["an", "aus"], true);
+    }
+    if($feld === 'shelly_modell') //cld0008
+    {
+        return in_array($wert, ["3em", "pro3em", "em"], true);
     }
     if($feld === 'durchfluss') //cld0005
     {
@@ -191,6 +205,13 @@ function lies_verbindung($datei)
         }
     }
     return $verbindung;
+}
+
+// Bei aus geht gar nichts an die Waermepumpe, auch keine Befehle //cld0007
+function ist_abfrage_aus()
+{
+    $verbindung = lies_verbindung(__DIR__ . "/verbindung.json");
+    return $verbindung['abfrage'] === "aus";
 }
 // ENDE Adressen und Ports //cld0004
 // ENDE Gemeinsame Funktionen //cld0001

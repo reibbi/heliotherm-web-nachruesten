@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8 – 2027-01-01
+
+### Neu
+- Abfrage in den Einstellungen abschaltbar
+- Shelly Pro 3EM, 3EM Gen3 und einphasige Shelly EM wählbar
+- Wärmemenge vom Zähler der Wärmepumpe oder aus dem Durchfluss berechnet
+
 ## 0.7 – 2027-01-01
 
 ### Neu

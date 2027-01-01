@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Befehle werden abgelehnt, solange die Abfrage ausgeschaltet ist (cld0006)
     31122026    claude: Absenktemperatur (absenk, -10 bis -1) und Aufheiztemperatur (aufheiz, 1 bis 10) einstellbar (cld0005)
     31122026    claude: Warmwasser und Heizkreis Soll auch mit Kommawerten und einstelligen Werten, vorher war
                 die Pruefsumme dafuer falsch (cld0004)
@@ -122,6 +123,16 @@ $kurve_kalt = pruefe_wert('kurve_kalt', $kurve_kalt); //cld0003
 $absenk  = pruefe_wert('absenk', $absenk);   //cld0005
 $aufheiz = pruefe_wert('aufheiz', $aufheiz); //cld0005
 // ENDE Grenzwerte //cld0001
+
+// START Abfrage ausgeschaltet: sofort ablehnen, sonst wuerde der Befehl ohne Meldung verfallen //cld0006
+require_once __DIR__ . "/json_hilfe.php";
+if(ist_abfrage_aus())
+{
+    http_response_code(503);
+    echo "Abgelehnt: Die Abfrage ist in den Einstellungen ausgeschaltet.";
+    exit;
+}
+// ENDE Abfrage ausgeschaltet //cld0006
 
 // --- WW MAX ---
 if($wwmax !== "" && lege_befehl_ab('wwmax', 83, $wwmax)) //cld0004

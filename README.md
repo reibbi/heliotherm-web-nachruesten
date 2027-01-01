@@ -1,4 +1,4 @@
-# Heliotherm Web nachrüsten – Vorversion 0.7
+# Heliotherm Web nachrüsten – Vorversion 0.8
 
 Interner Zwischenstand zum Nachlesen. Zum Verwenden bitte die neueste Version nehmen.
 
