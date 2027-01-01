@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Startseite: Aussentemperatur kleiner und ganz rechts (cld0052)
     01012027    claude: Kleine Kurven auf der Startseite durchsichtiger, Linien in allen Diagrammen feiner (cld0051)
     01012027    claude: Startseite: kleine Kurve der letzten 24 Stunden statt Pfeil bei allen Werten mit Diagramm (cld0050)
     01012027    claude: Hinweis auf die Einstellungen, solange keine Waermepumpe eingetragen ist. Inhaber in der Fusszeile geaendert (cld0049)
@@ -305,7 +306,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         /* Raum Soll braucht wegen der Pfeile mehr Breite als die anderen */
         .start-anzeige .haupt-werte 
         { 
-            grid-template-columns: 1fr 1.35fr; /* unter 1fr bliebe rechts Platz leer */ /* cld0035 */
+            grid-template-columns: 1.35fr 1fr; /* unter 1fr bliebe rechts Platz leer */ /* cld0035 cld0052 */
         }
         .start-anzeige .haupt-wert.wert-aendern > div 
         { 
@@ -378,8 +379,17 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             font-size: 0.65em; 
         }
+        /* Aussen ist nur zum Ablesen da, deshalb kleiner als die anderen */ /* cld0052 */
+        .haupt-aussen b 
+        { 
+            font-size: 0.68em; 
+        }
+        .start-anzeige .haupt-wert.haupt-aussen .einheit 
+        { 
+            font-size: 0.55em; 
+        }
         /* Ohne COP sind es nur drei Werte */ /* cld0040 */
-        .haupt-werte.ohne-cop > :nth-child(3) 
+        .haupt-werte.ohne-cop > .haupt-aussen /* cld0052 */
         { 
             grid-column: 1 / -1; 
         }
@@ -393,9 +403,9 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         @media (min-width: 769px) 
         { 
-            .start-anzeige .haupt-werte { grid-template-columns: 1fr 1.35fr 1fr 0.9fr; } 
-            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1fr 1.35fr 1fr; } /* cld0040 */
-            .haupt-werte.ohne-cop > :nth-child(3) { grid-column: auto; } /* cld0040 */
+            .start-anzeige .haupt-werte { grid-template-columns: 1.35fr 1fr 0.9fr 0.7fr; } /* cld0052 */
+            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1.35fr 1fr 0.7fr; } /* cld0040 cld0052 */
+            .haupt-werte.ohne-cop > .haupt-aussen { grid-column: auto; } /* cld0040 cld0052 */
             .start-zeilen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } 
             .start-zeilen .modus-zeile { grid-column: 1 / span 2; } 
             .start-zeilen .modus-zeile span { position: absolute; left: 2px; } 
@@ -1692,15 +1702,16 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .copyright { font-size: 11px; } /* cld0014 */
 
             /* Start: grosse Zahlen */
-            .start-anzeige .haupt-werte { flex: none; grid-template-columns: 1fr 1.35fr 1fr 0.9fr; } /* cld0032 */
-            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1fr 1.35fr 1fr; } /* cld0040 */
-            .haupt-werte.ohne-cop > :nth-child(3) { grid-column: auto; } /* cld0040 */
+            .start-anzeige .haupt-werte { flex: none; grid-template-columns: 1.35fr 1fr 0.9fr 0.7fr; } /* cld0032 cld0052 */
+            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1.35fr 1fr 0.7fr; } /* cld0040 cld0052 */
+            .haupt-werte.ohne-cop > .haupt-aussen { grid-column: auto; } /* cld0040 cld0052 */
             .haupt-wert { padding: 4px 2px 8px 2px; font-size: calc((100vw - 136px) * 0.051); } /* cld0032 */
             .start-anzeige .haupt-wert span { margin-bottom: 0; font-size: 17px; } /* cld0032 */
             .einheit { font-size: 0.35em; } 
             .haupt-wert.antippbar { padding-bottom: 5px; } /* cld0050 */
             .haupt-wert .kurve { height: clamp(10px, calc((100vh - 330px) * 0.2), 26px); margin-top: 1px; } /* cld0050 */
             .start-anzeige .haupt-wert .einheit { font-size: 0.48em; } /* cld0035 */
+            .start-anzeige .haupt-wert.haupt-aussen .einheit { font-size: 0.4em; } /* cld0052 */
             .wert-pfeil { width: clamp(34px, 4.3vw, 52px); min-height: clamp(34px, 11.5vh, 58px); } /* cld0032 */
             .start-anzeige .haupt-wert > div { line-height: max(clamp(34px, 11.5vh, 58px), 1.2em); } /* cld0032 */
             .start-zeilen { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } /* cld0032 */
@@ -2152,7 +2163,6 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <div class="column-left anzeige-gross start-anzeige"> <!-- cld0012 -->
             <!-- START Live Daten --> <!-- cld0009 -->
             <div class="haupt-werte ohne-cop" id="haupt-werte"> <!-- cld0040 -->
-                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div><svg class="kurve" id="kurve-aussen" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0024 -->
                 <!-- START Raum Soll mit Pfeilen --> <!-- cld0032 -->
                 <div class="haupt-wert wert-aendern"><span>Raum Soll</span>
                     <div>
@@ -2164,6 +2174,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <!-- ENDE Raum Soll mit Pfeilen --> <!-- cld0032 -->
                 <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="warmwasser"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div><svg class="kurve" id="kurve-warmwasser" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0024 -->
                 <div class="haupt-wert antippbar" role="button" tabindex="0" id="start-cop-feld" hidden><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div><svg class="kurve" id="kurve-cop" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0015 cld0025 cld0028 -->
+                <div class="haupt-wert haupt-aussen antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div><svg class="kurve" id="kurve-aussen" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0024 cld0052 -->
             </div>
             <!-- START Zeilen, aenderbare Werte mit Pfeilen --> <!-- cld0032 -->
             <div class="start-zeilen">

@@ -1,14 +1,67 @@
-# Baut bei jeder Version (Tag v1.0 usw.) das Docker-Image fuer PC/NAS und Raspberry Pi und legt das Release an
-name: Docker-Image
+# Testet bei jeder Version (Tag v1.0 usw.) Docker-Image und Installationsskript auf einem frischen System.
+# Erst wenn beides laeuft, wird das Image veroeffentlicht und das Release angelegt.
+name: Version
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 permissions:
-  contents: write
-  packages: write
+  contents: read
 jobs:
-  image:
+  test-docker:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t heliotherm-test .
+      - name: Starten und pruefen
+        run: |
+          docker run -d --name test -p 8380:80 heliotherm-test
+          sleep 5
+          test/pruefen.sh http://127.0.0.1:8380
+          docker exec test ping -c 1 127.0.0.1
+          docker exec -u www-data test php -r 'exit(extension_loaded("sockets") ? 0 : 1);'
+          # Mit einer Adresse ohne Waermepumpe muss die Abfrage jede Minute einen Versuch machen
+          docker exec -u www-data test php -r '$d=json_decode(file_get_contents("http://127.0.0.1/verbindung.php"),true)["standard"]; $d["pumpe_adresse"]="127.0.0.1"; file_put_contents("/daten/verbindung.json", json_encode($d));'
+          sleep 75
+          docker exec test ls -l /daten/alive.txt
+          docker restart test && sleep 5
+          docker exec test grep -q 127.0.0.1 /daten/verbindung.json
+      - if: always()
+        run: docker logs test
+
+  test-install:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        debian: ["debian:12", "debian:13"]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installieren, aktualisieren und entfernen auf frischem Debian
+        run: |
+          docker run --rm -v "$PWD:/projekt:ro" ${{ matrix.debian }} bash -euc '
+            QUELLE=/projekt bash /projekt/install.sh
+            /projekt/test/pruefen.sh http://127.0.0.1:8380
+            echo "{\"pumpe_adresse\":\"127.0.0.1\"}" > /opt/heliotherm-web/verbindung.json
+            chown heliotherm: /opt/heliotherm-web/verbindung.json
+            sleep 75
+            ls -l /opt/heliotherm-web/alive.txt
+            QUELLE=/projekt bash /projekt/install.sh
+            grep -q 127.0.0.1 /opt/heliotherm-web/verbindung.json
+            /projekt/test/pruefen.sh http://127.0.0.1:8380
+            bash /projekt/install.sh entfernen
+            test -e /opt/heliotherm-web/verbindung.json
+            test ! -e /etc/cron.d/heliotherm-web
+            ! curl -fs -m 5 -o /dev/null http://127.0.0.1:8380/
+          '
+
+  veroeffentlichen:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-docker, test-install]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4

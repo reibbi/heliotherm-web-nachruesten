@@ -2,6 +2,14 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.2 – 2027-01-01
+
+### Neu
+- Installation ohne Docker mit einem Skript, für Raspberry Pi OS, DietPi und Debian ab Version 12.
+
+### Geändert
+- Startseite: Die Außentemperatur steht ganz rechts und ist kleiner.
+
 ## 1.1.1 – 2027-01-01
 
 ### Geändert

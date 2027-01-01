@@ -30,10 +30,10 @@ Bitte zuerst nur die Werte mit der Anzeige an der Wärmepumpe vergleichen und er
 
 - Einen Wandler RS232 auf LAN, der **WebSocket** kann. Getestet mit dem USR-TCP232-410S
 - Ein gekreuztes 9-poliges RS232-Kabel (Nullmodemkabel) zum Stecker „Modem COM“ an der Wärmepumpe
-- Einen Rechner mit Docker, der immer läuft: NAS, PC oder Raspberry Pi mit 64 Bit
+- Einen Rechner, der immer läuft: Raspberry Pi, NAS oder PC. Mit Docker (64 Bit) oder ohne Docker mit Debian ab Version 12
 - Für den COP einen Shelly (3EM, Pro 3EM, 3EM Gen3 oder EM), falls die Wärmepumpe keinen eigenen Stromzähler hat
 
-## Installation
+## Installation mit Docker
 
 Diese Datei als `compose.yaml` speichern und im selben Ordner `docker compose up -d` ausführen:
 
@@ -49,16 +49,34 @@ services:
       - ./daten:/daten
 ```
 
-Danach im Browser `http://<IP des Rechners>:8380` öffnen:
-
-1. Auf „Einstellungen“ tippen und die Adresse des Wandlers eintragen.
-2. „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.
-3. Alles Weitere steht auf der Seite unter „Werte und Info“ → „Anleitung und Info“.
-
 **Mit [KiNAS](https://github.com/reibbi/KiNAS):** Docker → Stacks → „Stack anlegen“, den Text oben einfügen und speichern.
 
 **Aktualisieren:** `docker compose pull && docker compose up -d`. Einstellungen und Messwerte liegen im Ordner `daten` und
 bleiben erhalten.
+
+## Installation ohne Docker, zum Beispiel auf dem Raspberry Pi
+
+Für Raspberry Pi OS, DietPi und Debian ab Version 12:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/reibbi/heliotherm-web-nachruesten/main/install.sh
+sudo bash install.sh
+```
+
+Das Skript richtet Webserver (Apache), PHP und die Abfrage jede Minute ein. Eine vorhandene Website bleibt unverändert, das
+Programm bekommt einen eigenen Ordner (`/opt/heliotherm-web`) und einen eigenen Port.
+
+- **Anderer Port:** `sudo PORT=8381 bash install.sh`
+- **Aktualisieren:** dieselben zwei Befehle noch einmal. Einstellungen und Messwerte bleiben erhalten.
+- **Entfernen:** `sudo bash install.sh entfernen`. Einstellungen und Messwerte bleiben im Ordner liegen.
+
+## Erste Schritte
+
+Im Browser `http://<IP des Rechners>:8380` öffnen:
+
+1. Auf „Einstellungen“ tippen und die Adresse des Wandlers eintragen.
+2. „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.
+3. Alles Weitere steht auf der Seite unter „Werte und Info“ → „Anleitung und Info“.
 
 ## Steuern von anderen Systemen
 
