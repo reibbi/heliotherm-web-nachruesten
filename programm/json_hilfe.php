@@ -17,7 +17,7 @@
 */
 
 // Muss zur obersten Version in oeffentlich/CHANGELOG.md passen, oeffentlich.php prueft das //cld0012
-const PROGRAMM_VERSION = "1.4.1"; //cld0012
+const PROGRAMM_VERSION = "1.4.2"; //cld0012
 
 require_once __DIR__ . "/sprache.php"; //cld0013
 

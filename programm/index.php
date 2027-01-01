@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Zeiten: Pfeil zum Aufklappen groesser und in der Farbe vom Stil (cld0067)
     01012027    claude: Zeichen auf den runden Tasten gezeichnet statt geschrieben, je nach Schrift waren sie nicht mittig (cld0066)
     01012027    claude: Zahnrad neben den Seiten oeffnet die Einstellungen, Werte und Info heisst nur noch Werte (cld0065)
     01012027    claude: Stil mit eigenen Farben, fuenf Farben waehlen, der Rest wird daraus gerechnet (cld0064)
@@ -1446,10 +1447,15 @@ if($sprache === 'en')
             appearance: none;
             text-align: center;
             text-align-last: center;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E");
+            /* START Dreieck aus zwei Haelften, ein Bild koennte die Farbe vom Stil nicht uebernehmen */ /* cld0067 */
+            --pfeil-halb: 9px; /* halbe Breite */
+            --pfeil-hoehe: 12px;
+            --pfeil-rand: 11%; /* je breiter das Feld, desto weiter weg vom Rand */
+            background-image: linear-gradient(to top right, transparent 50%, var(--primary) 50%), linear-gradient(to top left, transparent 50%, var(--primary) 50%);
             background-repeat: no-repeat;
-            background-position: right 5px center;
-            background-size: 8px; 
+            background-position: right calc(var(--pfeil-rand) + var(--pfeil-halb)) center, right var(--pfeil-rand) center;
+            background-size: calc(var(--pfeil-halb) + 0.5px) var(--pfeil-hoehe); 
+            /* ENDE Dreieck */ /* cld0067 */
         }
         .zeit-fenster button 
         { 
@@ -2224,6 +2230,10 @@ if($sprache === 'en')
             animation: colorCycle 2s infinite linear;
         }
 
+        @media (max-width: 430px) /* cld0067 */
+        { 
+            .zeit-fenster select { --pfeil-halb: 6px; --pfeil-hoehe: 8px; --pfeil-rand: 8%; } 
+        }
         @media (max-width: 768px) 
         { 
             .main-layout { flex-direction: column; } 
@@ -2322,7 +2332,17 @@ if($sprache === 'en')
             #zeit-programme button { padding: 0; font-size: 0.7em; } 
             .zeit-fenster { gap: 5px; } 
             .zeit-fenster button { width: 38px; padding: 0; } 
-            .zeit-fenster select { padding: 5px 2px; } 
+            .zeit-fenster select { --pfeil-halb: 7px; --pfeil-hoehe: 10px; padding: 5px 20px 5px 2px; } /* cld0067 */
+            /* START Schmale Handys: kleiner Pfeil und die Uhrzeit weiter links, ganz schmal ohne Pfeil */ /* cld0067 */
+            @media (max-width: 1100px) 
+            { 
+                .zeit-fenster select { --pfeil-halb: 6px; --pfeil-hoehe: 8px; --pfeil-rand: 6%; padding-right: 18px; } 
+            }
+            @media (max-width: 840px) 
+            { 
+                .zeit-fenster select { padding-right: 2px; background-image: none; } 
+            }
+            /* ENDE Schmale Handys */ /* cld0067 */
             .auswahl { gap: 4px; } 
             .zeiten-spalten { flex: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 14px; } 
             .zeiten-spalten > * { grid-column: 1; } 

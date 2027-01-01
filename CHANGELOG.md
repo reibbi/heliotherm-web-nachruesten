@@ -2,6 +2,11 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.4.2 – 2027-01-01
+
+### Geändert
+- Zeiten: Der Pfeil zum Aufklappen ist größer und hat die Farbe vom Stil.
+
 ## 1.4.1 – 2027-01-01
 
 ### Behoben
