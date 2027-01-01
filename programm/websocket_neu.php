@@ -4,6 +4,10 @@
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
  History:
+ 01012027    claude: Messung fuer den Durchfluss, wenn sie auf der Website gestartet wurde (cld0018)
+ 01012027    claude: Durchfluss kommt auch aus den Einstellungen der Website (cld0017)
+ 01012027    claude: Testlauf "php websocket_neu.php test ADRESSE PORT" prueft die Verbindung, liest nur die Aussentemperatur (cld0016)
+ 01012027    claude: Adressen und Ports kommen aus verbindung.json, einstellbar auf der Website (cld0015)
  31122026    claude: Durchfluss des Heizkreises oben einstellbar, damit wird die Waerme berechnet (cld0014)
  31122026    claude: Verlauf von Aussentemperatur, Warmwasser und Leistung mitschreiben (cld0013)
  31122026    claude: Strom vom Shelly und Waerme fuer den COP mitschreiben, Adresse oben einstellbar (cld0012)
@@ -126,21 +130,30 @@
 date_default_timezone_set('Europe/Berlin');
 
 // --- Konfiguration ---
-$websocketip = "waermepumpe.local";
-$websockport = "4001";
-$loxurl      = "loxone.local";
-$loxurlport  = "1245";
-$shelly_adresse  = "shelly.local"; // Shelly 3EM, leer = kein COP //cld0012
+// START Adressen und Ports: auf der Website einstellbar, der Standard steht in json_hilfe.php //cld0015
+require_once __DIR__ . "/json_hilfe.php";
+$verbindung  = lies_verbindung(__DIR__ . "/verbindung.json");
+$websocketip = $verbindung['pumpe_adresse'];
+$websockport = $verbindung['pumpe_port'];
+$loxurl      = $verbindung['loxone_adresse'];
+$loxurlport  = $verbindung['loxone_port'];
+$shelly_adresse  = $verbindung['shelly_adresse']; // Shelly 3EM, leer = kein COP //cld0012
+// ENDE Adressen und Ports //cld0015
 $warmwasser_watt = 600; // Startwert fuer die Leistung der Warmwasser-Waermepumpe, wird im Betrieb genauer gelernt //cld0012
-// Mit dem Knopf der Heizkreispumpe (Wilo Stratos PARA 1-7) bestimmt am 31.12.2026: Stufe 7, 6 und 5 gleich, bei Stufe 4
-// steigt der Unterschied Vorlauf/Ruecklauf von 4,4 auf 4,8. Die Anlage hat also knapp 5 m Widerstand, laut Kennlinie
-// rund 2500 l/h. Gilt nur, solange der Knopf auf 7 steht
-$durchfluss = 2500; // Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe (zaehlt seit laengerem nicht) //cld0014
+$durchfluss = (int)$verbindung['durchfluss']; // Liter pro Stunde im Heizkreis, 0 = Waermezaehler der Pumpe //cld0014 //cld0017
 $base_dir    = __DIR__;
 $max_retries = 3; 
 $delay_us    = 100000; // 100ms (Stabilster Wert für serielle Kommunikation)
 $befehl_max_alter = 900; // Sekunden: damit nicht Stunden spaeter ein alter Befehl etwas umschaltet //cld0002
 $kurzlauf    = (isset($argv[1]) && $argv[1] === "kurz"); //cld0003
+// START Testlauf mit den Adressen aus dem Aufruf, sie sind vielleicht noch nicht gespeichert //cld0016
+$testlauf    = (isset($argv[1], $argv[2], $argv[3]) && $argv[1] === "test");
+if($testlauf)
+{
+    $websocketip = $argv[2];
+    $websockport = $argv[3];
+}
+// ENDE Testlauf //cld0016
 
 // --- 0. Instanz-Check (Locking) ---
 // START Sperre: die Datei bleibt liegen, sonst koennten zwei Laeufe gleichzeitig starten //cld0004
@@ -998,6 +1011,73 @@ function ws_receive_frame($sp)
     // ENDE Ganze Antwort lesen //cld0007
 }
 
+// START Verbindung aufbauen, gemeinsam fuer Abfrage und Testlauf //cld0016
+// Rueckgabe: null wenn niemand antwortet. In $antwort steht, was der Wandler auf die Anmeldung sagt
+function verbinde_pumpe($adresse, $port, $wartezeit, &$antwort)
+{
+    $sp = @fsockopen($adresse, $port, $errno, $errstr, $wartezeit);
+    if(!$sp)
+    {
+        return null;
+    }
+
+    stream_set_timeout($sp, $wartezeit);
+    $key = base64_encode(openssl_random_pseudo_bytes(16));
+    $handshake = "GET / HTTP/1.1\r\nHost: $adresse\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n";
+    fwrite($sp, $handshake);
+    $antwort = (string)fread($sp, 1024);
+    return $sp;
+}
+// ENDE Verbindung aufbauen //cld0016
+
+// START Testlauf: nur anmelden und die Aussentemperatur lesen, nichts verstellen //cld0016
+function teste_pumpe($adresse, $port)
+{
+    global $login_array, $logout, $delay_us;
+
+    $antwort = "";
+    $sp = verbinde_pumpe($adresse, $port, 3, $antwort);
+    if($sp === null)
+    {
+        return ['ok' => false, 'text' => "Wandler nicht erreichbar, Adresse und Port prüfen"];
+    }
+    if(!str_contains($antwort, " 101 "))
+    {
+        fclose($sp);
+        return ['ok' => false, 'text' => "Gerät antwortet, aber nicht als WebSocket, Port prüfen"];
+    }
+
+    foreach($login_array as $hex)
+    {
+        ws_send_frame($sp, hex2bin($hex));
+        usleep($delay_us);
+        if(!ws_receive_frame($sp))
+        {
+            fclose($sp);
+            return ['ok' => false, 'text' => "Wandler ok, aber die Wärmepumpe antwortet nicht. Kabel, Baudrate und Kommunikation an der Pumpe prüfen"];
+        }
+    }
+
+    $antworten = [];
+    $gelesen = lese_einzelwert($sp, "MP", 0, $antworten);
+    ws_send_frame($sp, hex2bin($logout));
+    usleep($delay_us);
+    fclose($sp);
+
+    if(!$gelesen)
+    {
+        return ['ok' => false, 'text' => "Wärmepumpe antwortet, liefert aber keine Werte"];
+    }
+    return ['ok' => true, 'text' => "antwortet, außen " . str_replace(".", ",", $gelesen['wert']) . " °C"];
+}
+
+if($testlauf)
+{
+    echo json_encode(teste_pumpe($websocketip, $websockport)) . "\n";
+    exit;
+}
+// ENDE Testlauf //cld0016
+
 // --- 4. Ablauf mit Retry-Logik & Zeitmessung ---
 $start_time = microtime(true);
 echo "Start: " . date("H:i:s") . "\n";
@@ -1012,16 +1092,11 @@ while ($attempt < $max_retries && !$success)
     $attempt++;
     if ($attempt > 1) echo "Retry-Versuch $attempt...\n";
     
-    $sp = @fsockopen($websocketip, $websockport, $errno, $errstr, 5);
+    $handshake_antwort = ""; //cld0016
+    $sp = verbinde_pumpe($websocketip, $websockport, 5, $handshake_antwort); //cld0016
     
     if ($sp)
     {
-        stream_set_timeout($sp, 5);
-        $key = base64_encode(openssl_random_pseudo_bytes(16));
-        $handshake = "GET / HTTP/1.1\r\nHost: $websocketip\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n";
-        fwrite($sp, $handshake);
-        fread($sp, 1024);
-
         $temp_codes = [];
         $loop_error = false;
         $versucht = []; //cld0003
@@ -1170,6 +1245,29 @@ if($success && !$kurzlauf) //cld0003
             verbuche_cop($base_dir . "/messwerte", time(), $shelly, $werte, $warmwasser_watt, $durchfluss); //cld0013 //cld0014
         }
         // ENDE COP //cld0012
+        // START Messung fuer den Durchfluss: den Raum Soll sendet der naechste Lauf wie jeden anderen Befehl //cld0018
+        $verdichter_watt = null;
+        if($shelly !== null)
+        {
+            $verdichter_watt = $shelly['watt'];
+            $cop_stand = json_decode((string)@file_get_contents($base_dir . "/messwerte/stand.json"), true);
+            if((float)($werte['Warmwasservorrang'] ?? 0) > 0 && isset($cop_stand['warmwasser_watt']))
+            {
+                $verdichter_watt -= $cop_stand['warmwasser_watt'];
+            }
+        }
+        $raum_datei = $befehl_dir . "/hkrsoll.txt";
+        $auftrag = verbuche_messung($base_dir . "/messung.json", time(), $werte, $verdichter_watt, $verbindung['warmwasser_pumpe'] !== "eigen", file_exists($raum_datei));
+        if($auftrag !== null)
+        {
+            // Ein Befehl von jemand anderem bleibt stehen, nur der eigene erhoehte Wert darf ersetzt werden
+            $befehl_erhoeht = strtoupper(bin2hex(baue_anfrage("SP,NR=69,VAL=" . $auftrag['erhoeht'] . ";")));
+            if(!file_exists($raum_datei) || trim(file_get_contents($raum_datei)) === $befehl_erhoeht)
+            {
+                file_put_contents($raum_datei, strtoupper(bin2hex(baue_anfrage("SP,NR=69,VAL=" . $auftrag['soll'] . ";"))));
+            }
+        }
+        // ENDE Messung fuer den Durchfluss //cld0018
         schreibe_verlauf($base_dir . "/verlauf", time(), $shelly, $werte); //cld0013
     }
 }

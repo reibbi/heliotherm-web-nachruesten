@@ -1,6 +1,8 @@
 <?php
 /*
     History:
+    01012027    claude: Messung fuer den Durchfluss, nur wenn sie auf der Website gestartet wurde. Der Raum Soll
+                wird dafuer auf Wunsch erhoeht und danach immer zurueckgestellt (cld0005)
     31122026    claude: Waerme aus Vorlauf, Ruecklauf und Durchfluss berechnen, der Zaehler der Pumpe steht (cld0004)
     31122026    claude: Aussentemperatur, Warmwasser und Leistung fuer die Graphen mitschreiben (cld0003)
     31122026    claude: Nur echter Verdichterlauf zaehlt als Heizen, nicht das kurze Messen von Vorlauf und Ruecklauf (cld0002)
@@ -210,3 +212,197 @@ function schreibe_verlauf($ordner, $zeit, $shelly, $werte)
     rename($jetzt_datei . ".neu", $jetzt_datei);
 }
 // ENDE Verlauf fuer die Graphen //cld0003
+
+// START Messung fuer den Durchfluss //cld0005
+// Website und Abfrage schreiben dieselbe Datei, deshalb immer nur einer. $aendern bekommt den Stand und gibt den neuen zurueck
+function aendere_messung($datei, $aendern)
+{
+    $sperre = fopen($datei . ".lock", "c");
+    flock($sperre, LOCK_EX);
+    $stand = null;
+    if(file_exists($datei))
+    {
+        $stand = json_decode(file_get_contents($datei), true);
+    }
+    if(!is_array($stand))
+    {
+        $stand = ['aktiv' => false, 'ergebnis' => null, 'hinweis' => ""];
+    }
+
+    $neu = $aendern($stand);
+    if($neu !== $stand)
+    {
+        // Erst daneben schreiben: bei Stromausfall muss der alte Raum Soll erhalten bleiben
+        file_put_contents($datei . ".neu", json_encode($neu));
+        rename($datei . ".neu", $datei);
+    }
+    flock($sperre, LOCK_UN);
+    fclose($sperre);
+    return $neu;
+}
+
+// $raum_alt und $raum_neu sind null, wenn nur gewartet wird, bis der Verdichter von selbst heizt
+function starte_messung($stand, $zeit, $raum_alt, $raum_neu)
+{
+    $phase = 'messen';
+    if($raum_neu !== null)
+    {
+        $phase = 'stellen';
+    }
+    return
+    [
+        'aktiv' => true, 'phase' => $phase, 'start' => $zeit, 'zeit' => $zeit, 'beginn' => null, 'gestartet' => false, 'punkte' => [],
+        'raum_alt' => $raum_alt, 'raum_neu' => $raum_neu, 'ergebnis' => $stand['ergebnis'], 'hinweis' => ""
+    ];
+}
+
+// Ohne erhoehten Raum Soll gleich fertig, sonst zuerst zurueckstellen
+function beende_messung($stand, $hinweis)
+{
+    $stand['hinweis'] = $hinweis;
+    $stand['beginn'] = null;
+    $stand['punkte'] = [];
+    $stand['phase'] = 'zurueck';
+    if($stand['raum_neu'] === null)
+    {
+        $stand['aktiv'] = false;
+    }
+    return $stand;
+}
+
+function mittelwert($punkte, $spalte)
+{
+    return array_sum(array_column($punkte, $spalte)) / count($punkte);
+}
+
+// Ein Schritt je Abfrage. $watt: Strom des Verdichters, $gemeinsam: der Verdichter macht auch das Warmwasser,
+// $befehl_offen: ein Raum Soll ist noch nicht bei der Pumpe angekommen
+function messung_schritt($stand, $zeit, $werte, $watt, $gemeinsam, $befehl_offen)
+{
+    $warten  = 1800; // Sekunden, bis die Temperaturen ruhig sind
+    $mitteln = 600;  // Sekunden
+    $raum_soll = (float)$werte['HKR Soll_Raum'];
+    $erhoeht = ($stand['raum_neu'] !== null && abs($raum_soll - $stand['raum_neu']) < 0.05);
+
+    if($stand['phase'] === 'zurueck')
+    {
+        // Erst fertig, wenn die Pumpe den alten Wert bestaetigt. Hat inzwischen jemand anderes verstellt, gilt dessen Wert
+        if(!$erhoeht && !$befehl_offen)
+        {
+            $stand['aktiv'] = false;
+        }
+        return $stand;
+    }
+
+    if($stand['phase'] === 'stellen')
+    {
+        if($erhoeht)
+        {
+            $stand['phase'] = 'messen';
+        }
+        elseif(abs($raum_soll - $stand['raum_alt']) > 0.05)
+        {
+            $stand['raum_neu'] = null;
+            return beende_messung($stand, "Abgebrochen, weil der Raum Soll inzwischen woanders geändert wurde.");
+        }
+        elseif($zeit - $stand['start'] > 900)
+        {
+            return beende_messung($stand, "Die Wärmepumpe hat den höheren Raum Soll nicht angenommen.");
+        }
+    }
+    elseif($stand['raum_neu'] !== null && !$erhoeht)
+    {
+        $stand['raum_neu'] = null;
+        return beende_messung($stand, "Abgebrochen, weil der Raum Soll inzwischen woanders geändert wurde.");
+    }
+
+    $nur_heizung = ((float)$werte['Verdichter_Status'] > 6);
+    if($gemeinsam && (float)$werte['Warmwasservorrang'] > 0)
+    {
+        $nur_heizung = false;
+    }
+    // Fehlen Minuten, weiss niemand, was dazwischen war: neu anfangen
+    if(!$nur_heizung || $zeit - $stand['zeit'] > 200)
+    {
+        $stand['beginn'] = null;
+        $stand['punkte'] = [];
+    }
+    $stand['zeit'] = $zeit;
+
+    if($nur_heizung)
+    {
+        if($stand['beginn'] === null)
+        {
+            $stand['beginn'] = $zeit;
+            $stand['gestartet'] = true;
+        }
+        if($zeit - $stand['beginn'] >= $warten && $watt !== null)
+        {
+            $stand['punkte'][] = [$zeit, (float)$werte['Temp. Vorlauf'], (float)$werte['Temp. Ruecklauf'], (float)$werte['Temp. Aussen'], $watt];
+        }
+        if($stand['punkte'] && $zeit - $stand['punkte'][0][0] >= $mitteln)
+        {
+            $vorlauf   = mittelwert($stand['punkte'], 1);
+            $ruecklauf = mittelwert($stand['punkte'], 2);
+            $stand['ergebnis'] =
+            [
+                'zeit'        => date('d.m.Y H:i', $zeit),
+                'vorlauf'     => round($vorlauf, 1),
+                'ruecklauf'   => round($ruecklauf, 1),
+                'unterschied' => round($vorlauf - $ruecklauf, 2),
+                'aussen'      => round(mittelwert($stand['punkte'], 3), 1),
+                'watt'        => round(mittelwert($stand['punkte'], 4))
+            ];
+            return beende_messung($stand, "Messung fertig.");
+        }
+    }
+
+    // START Nie endlos erhoeht lassen
+    $dauer = $zeit - $stand['start'];
+    if($stand['raum_neu'] !== null && !$stand['gestartet'] && $dauer > 2700)
+    {
+        return beende_messung($stand, "Der Verdichter ist nicht angesprungen.");
+    }
+    if(($stand['raum_neu'] !== null && $dauer > 9000) || $dauer > 86400)
+    {
+        return beende_messung($stand, "Der Verdichter hat nicht lange genug am Stück geheizt.");
+    }
+    // ENDE Nie endlos erhoeht lassen
+    return $stand;
+}
+
+// Rueckgabe: null oder ['soll' => Raum Soll, der jetzt an die Pumpe muss, 'erhoeht' => der erhoehte Wert der Messung]
+function verbuche_messung($datei, $zeit, $werte, $watt, $gemeinsam, $befehl_offen)
+{
+    if(!file_exists($datei))
+    {
+        return null;
+    }
+    foreach(['Temp. Vorlauf', 'Temp. Ruecklauf', 'Temp. Aussen', 'Verdichter_Status', 'Warmwasservorrang', 'HKR Soll_Raum'] as $name)
+    {
+        if(!isset($werte[$name]))
+        {
+            return null;
+        }
+    }
+
+    $stand = aendere_messung($datei, function($stand) use ($zeit, $werte, $watt, $gemeinsam, $befehl_offen)
+    {
+        if(!$stand['aktiv'])
+        {
+            return $stand;
+        }
+        return messung_schritt($stand, $zeit, $werte, $watt, $gemeinsam, $befehl_offen);
+    });
+
+    if($stand['aktiv'] && $stand['phase'] === 'stellen')
+    {
+        return ['soll' => $stand['raum_neu'], 'erhoeht' => $stand['raum_neu']];
+    }
+    if($stand['aktiv'] && $stand['phase'] === 'zurueck')
+    {
+        return ['soll' => $stand['raum_alt'], 'erhoeht' => $stand['raum_neu']];
+    }
+    return null;
+}
+// ENDE Messung fuer den Durchfluss //cld0005

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.6 – 2027-01-01
+
+### Neu
+- Adressen und Ports auf der Seite einstellbar, mit Test der Kommunikation
+- Anleitung auf der Seite
+
+### Geändert
+- Startseite als ein Block, Werte direkt mit − und + ändern
+
 ## 0.5 – 2027-01-01
 
 ### Neu

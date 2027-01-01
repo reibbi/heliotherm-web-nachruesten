@@ -1,6 +1,19 @@
 <?php
 /*
     History:
+    01012027    claude: COP erst zeigen, wenn er berechnet ist, und Hinweis auf die getestete Anlage ohne Gewaehr (cld0040)
+    01012027    claude: Durchfluss gefuehrt messen, auf Wunsch mit erhoehtem Raum Soll, dazu Angabe zum Warmwasser (cld0039)
+    01012027    claude: Durchfluss in den Einstellungen und Anleitung zum Messen (cld0038)
+    01012027    claude: Kommunikation testen in den Einstellungen (cld0037)
+    01012027    claude: Seite Werte heisst Werte und Info, dort Anleitung und Einstellungen fuer Adressen und Ports (cld0036)
+    01012027    claude: Startseite: Grad Celsius neben den grossen Werten groesser,
+                Hinweis zu Loxone entfernt (cld0035)
+    01012027    claude: Auf allen Seiten gleiche Tasten - und + und gleiche Darstellung der Grad, statt Pfeile auf der Startseite (cld0034)
+    01012027    claude: Heizkurve mit den Reglern - und + direkt unter dem Diagramm, nebeneinander stehende Bloecke gleich hoch (cld0033)
+    01012027    claude: Startseite nur mehr ein Block: Raum Soll, Warmwasser Min und Max und Betriebsmodus werden mit Pfeilen direkt
+                beim Wert geaendert, gesendet wird 3 Sekunden nach dem letzten Tippen. Spalte Einstellen entfernt (cld0032)
+    01012027    claude: Kurve vom Werk als feine Linie in der Heizkurve, darunter kurz erklaert, was Raum-Versatz und Punkte machen (cld0031)
+    01012027    claude: Unscheinbarer Knopf Test neben dem Burn in Protection Timer, zeigt den Farbwechsel 5 Sekunden (cld0030)
     01012027    claude: Diagramme auf Tag, Woche oder Monat umschaltbar, COP dann als Balken je Tag (cld0029)
     01012027    claude: Antippen von COP auf der Startseite oeffnet die Seite COP (cld0028)
     01012027    claude: Leistung jetzt auf der Startseite groesser (cld0027)
@@ -30,7 +43,6 @@
     31122026    claude: Drei Seiten zum Wischen statt Aufklapp-Bereich: Start, Heizkurve, Werte (cld0005)
     31122026    claude: Diagramm der Heizkurve mit Knick bei 0 °C, Beschriftung mit den Aussentemperaturen laut Anleitung (cld0004)
     31122026    claude: Viele weitere Werte der Pumpe werden angezeigt, nur lesend (cld0003)
-    31122026    claude: Eingabefelder und Tasten + / - halten die erlaubten Grenzwerte ein (cld0002)
     31122026    claude: Neue Kachel Stoerung, wird bei einer Stoerung rot (cld0001)
 */
 
@@ -148,6 +160,17 @@ $detail_gruppen =
     ],
 ];
 // ENDE Weitere Werte //cld0003
+
+// START Hinweis, womit der COP gerechnet wird //cld0038
+require_once __DIR__ . "/json_hilfe.php";
+$verbindung = lies_verbindung(__DIR__ . "/verbindung.json"); //cld0040
+$cop_eingerichtet = ($verbindung['shelly_adresse'] !== ""); //cld0040
+$cop_berechnung = "berechnet mit dem eingestellten Durchfluss.";
+if($verbindung['durchfluss'] === "0") //cld0040
+{
+    $cop_berechnung = "berechnet mit dem Wärmezähler der Pumpe.";
+}
+// ENDE Hinweis //cld0038
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -201,7 +224,7 @@ $detail_gruppen =
         { 
             display: flex;
             gap: 12px;
-            align-items: flex-start;
+            align-items: stretch; /* cld0033 */
         }
         .column-left, .column-right 
         { 
@@ -238,7 +261,7 @@ $detail_gruppen =
             padding: 10px 6px 16px 6px;
             border-bottom: 1px solid var(--linie);
             text-align: center;
-            font-size: 1.9em;
+            font-size: min(1.9em, 7vw); /* cld0035 */
             white-space: nowrap; 
         }
         .haupt-wert span 
@@ -252,6 +275,118 @@ $detail_gruppen =
         { 
             font-weight: 600; 
         }
+        /* START Werte mit Pfeilen direkt aendern */ /* cld0032 */
+        .wert-aendern > div 
+        { 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px; 
+        }
+        /* Alle grossen Zahlen auf gleicher Hoehe, auch die ohne Pfeile */
+        .start-anzeige .haupt-wert > div 
+        { 
+            line-height: max(44px, 1.2em); 
+        }
+        /* Raum Soll braucht wegen der Pfeile mehr Breite als die anderen */
+        .start-anzeige .haupt-werte 
+        { 
+            grid-template-columns: 1fr 1.35fr; /* unter 1fr bliebe rechts Platz leer */ /* cld0035 */
+        }
+        .start-anzeige .haupt-wert.wert-aendern > div 
+        { 
+            gap: clamp(12px, 1.6vw, 22px); 
+        }
+        .wert-pfeil 
+        { 
+            flex: none;
+            width: 46px;
+            padding: 0;
+            font-size: 1.4rem; /* cld0034 */
+            color: var(--primary); 
+        }
+        .modus-zeile .wert-pfeil /* cld0034 */
+        { 
+            font-size: 16px; 
+        }
+        .wert-geaendert 
+        { 
+            color: var(--primary); 
+        }
+        .start-zeilen .zeile 
+        { 
+            align-items: center;
+            min-height: 46px;
+            padding: 5px 2px;
+            font-size: 1.1em; 
+        }
+        .start-zeilen .zeile span 
+        { 
+            font-size: 1em; 
+        }
+        .start-zeilen .einheit 
+        { 
+            font-size: 0.9em; 
+        }
+        /* Feste Breite, sonst wandern die Pfeile beim Tippen unter dem Finger weg */
+        .start-zeilen .wert-aendern > div > div 
+        { 
+            min-width: 4.2em;
+            text-align: center;
+            white-space: nowrap; 
+        }
+        /* Betriebsmodus mittig, der Name steht hochkant darueber und im Querformat links daneben */
+        .start-zeilen .modus-zeile 
+        { 
+            position: relative;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8px 2px 10px 2px; 
+        }
+        .start-zeilen .modus-zeile span 
+        { 
+            flex: none; 
+        }
+        .start-zeilen .modus-zeile > div > div 
+        { 
+            min-width: 8.6em;
+            font-size: 1.35em; 
+        }
+        .start-zeilen .modus-zeile .wert-pfeil 
+        { 
+            width: 60px; 
+        }
+        .start-anzeige .haupt-wert span 
+        { 
+            font-size: 0.52em; 
+        }
+        .start-anzeige .haupt-wert .einheit /* cld0035 */
+        { 
+            font-size: 0.65em; 
+        }
+        /* Ohne COP sind es nur drei Werte */ /* cld0040 */
+        .haupt-werte.ohne-cop > :nth-child(3) 
+        { 
+            grid-column: 1 / -1; 
+        }
+        .nur-vorlesen 
+        { 
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%); 
+        }
+        @media (min-width: 769px) 
+        { 
+            .start-anzeige .haupt-werte { grid-template-columns: 1fr 1.35fr 1fr 0.9fr; } 
+            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1fr 1.35fr 1fr; } /* cld0040 */
+            .haupt-werte.ohne-cop > :nth-child(3) { grid-column: auto; } /* cld0040 */
+            .start-zeilen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } 
+            .start-zeilen .modus-zeile { grid-column: 1 / span 2; } 
+            .start-zeilen .modus-zeile span { position: absolute; left: 2px; } 
+        }
+        /* ENDE Werte mit Pfeilen direkt aendern */ /* cld0032 */
         /* ENDE Grosse Zahlen */
         /* START Zeilen: links Name, rechts Wert */
         .zeile, .werte-gruppe .card 
@@ -267,11 +402,6 @@ $detail_gruppen =
             flex: 1;
             font-size: 0.9em;
             color: var(--leise); 
-        }
-        .zeile small 
-        { 
-            display: block;
-            font-size: 0.8em; 
         }
         .zeile b, .werte-gruppe .card b 
         { 
@@ -345,19 +475,6 @@ $detail_gruppen =
             background: var(--feld);
             color: var(--text); 
         }
-        /* START Zahlenfelder: Pfeile des Browsers ausblenden, es gibt eigene Tasten */ /* cld0002 */
-        input[type=number] 
-        { 
-            -moz-appearance: textfield;
-            appearance: textfield; 
-        }
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button 
-        { 
-            -webkit-appearance: none;
-            margin: 0; 
-        }
-        /* ENDE Zahlenfelder */ /* cld0002 */
         button 
         { 
             font-weight: 600;
@@ -374,14 +491,6 @@ $detail_gruppen =
             background: var(--primary);
             color: #06202e;
             font-size: 1.1em; 
-        }
-        #modusText 
-        {
-            background: transparent;
-            color: var(--leise); /* Startfarbe Grau */
-            font-weight: 600;
-            text-align: center;
-            transition: color 0.2s ease-in-out;
         }
         .befehl-zeile 
         { 
@@ -404,13 +513,6 @@ $detail_gruppen =
             flex: 1;
             text-align: center; 
         }
-        .befehl-zeile input 
-        { 
-            background: transparent;
-            text-align: center;
-            font-size: 1.2em;
-            font-weight: 600; 
-        }
         .stepper 
         { 
             display: flex;
@@ -422,7 +524,8 @@ $detail_gruppen =
             flex: none;
             width: 56px;
             padding: 0;
-            font-size: 1.4em; 
+            font-size: 1.4rem; /* cld0034 */
+            color: var(--primary); /* cld0034 */
         }
         /* ENDE Grunddesign */ /* cld0009 */
         /* START Weitere Werte */ /* cld0003 */
@@ -461,6 +564,10 @@ $detail_gruppen =
             gap: 10px;
             transition: transform 1s ease-in-out;
             will-change: transform; 
+        }
+        [hidden] /* cld0040 */
+        { 
+            display: none !important; 
         }
         .seiten-nav 
         { 
@@ -553,6 +660,27 @@ $detail_gruppen =
             stroke-width: 1.5;
             stroke-dasharray: 6 4; 
         }
+        /* START Kurve vom Werk und Erklaerung */ /* cld0031 */
+        .kurve-werk 
+        { 
+            fill: none;
+            stroke: #fbbf24;
+            stroke-width: 1;
+            stroke-opacity: 0.8; 
+        }
+        .kurve-legende .legende-werk 
+        { 
+            border-top: 1px solid #fbbf24; 
+        }
+        .kurve-erklaerung b 
+        { 
+            color: var(--text); 
+        }
+        .kurve-erklaerung span 
+        { 
+            display: block; 
+        }
+        /* ENDE Kurve vom Werk und Erklaerung */ /* cld0031 */
         .kurve-punkt 
         { 
             fill: #38bdf8;
@@ -650,42 +778,76 @@ $detail_gruppen =
         /* ENDE Diagramm Heizkurve */ /* cld0004 */
 
         /* START Heizkurve einstellen */ /* cld0006 */
-        .regler-zeile 
-        { 
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-top: 10px; 
-        }
         .regler-wert 
         { 
             font-size: 1.5em;
-            font-weight: bold; 
+            font-weight: 600; /* cld0034 */
+            white-space: nowrap; /* cld0034 */
         }
-        .regler-punkte 
+        /* Grad klein und hell daneben, wie auf der Startseite */ /* cld0034 */
+        .regler-wert .einheit 
+        { 
+            font-size: 0.65em; 
+        }
+        .regler-wert .regler-text /* cld0034 */
+        { 
+            display: block;
+            font-size: 0.65em;
+            line-height: 1.15;
+            white-space: normal; 
+        }
+        /* START Regler unter dem Diagramm */ /* cld0033 */
+        .regler-reihe 
         { 
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-top: 10px; 
+            gap: 12px 10px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--linie); 
         }
-        .regler-punkt 
+        .regler 
         { 
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas: "name name" "wert wert" "minus plus";
             align-items: center;
-            gap: 6px; 
+            gap: 4px 6px;
+            text-align: center; 
         }
-        .regler-punkt .btn-step 
+        .regler > span 
         { 
+            grid-area: name;
+            font-size: 0.9em;
+            color: var(--leise);
+            white-space: nowrap; 
+        }
+        .regler .regler-wert 
+        { 
+            grid-area: wert; 
+        }
+        .regler .btn-step 
+        { 
+            grid-area: minus;
             width: 100%; 
         }
-        .regler-punkt span 
+        .regler .btn-step:last-child 
         { 
-            font-size: 0.85em;
-            color: var(--leise); 
+            grid-area: plus; 
         }
+        .regler-versatz 
+        { 
+            grid-column: 1 / -1;
+            grid-template-columns: 1fr 1.4fr 1fr;
+            grid-template-areas: "name name name" "minus wert plus"; 
+        }
+        @media (min-width: 769px) 
+        { 
+            .regler-reihe { grid-template-columns: repeat(4, 1fr); } 
+            .regler, .regler-versatz { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "name name name" "minus wert plus"; } 
+            .regler .regler-wert { font-size: 1.15em; } 
+        }
+        /* ENDE Regler unter dem Diagramm */ /* cld0033 */
         .kurve-tasten 
         { 
             display: grid;
@@ -960,6 +1122,140 @@ $detail_gruppen =
         }
         /* ENDE Verlauf als Graph */ /* cld0024 */
 
+        /* START Anleitung, Adressen und Ports */ /* cld0036 */
+        .info-tasten 
+        { 
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px; 
+        }
+        .info-tasten .btn-senden 
+        { 
+            margin: 0; 
+        }
+        .verbindung-felder button /* cld0038 */
+        { 
+            width: 100%;
+            padding: 0;
+            font-size: 0.9em; 
+        }
+        .feld-breit /* cld0038 */
+        { 
+            grid-column: 1 / -1; 
+        }
+        .fenster-inhalt p + p, .fenster-inhalt p + ul, .fenster-inhalt ul + p /* cld0038 */
+        { 
+            margin-top: 6px; 
+        }
+        .messen-wert /* cld0039 */
+        { 
+            margin: 6px 0 14px 0;
+            font-weight: 600; 
+        }
+        #messen-ergebnis /* cld0039 */
+        { 
+            min-height: 1.4em;
+            font-size: 1.3em;
+            color: var(--primary); 
+        }
+        #messen-bedingungen:empty /* cld0039 */
+        { 
+            display: none; 
+        }
+        .messen-tasten /* cld0039 */
+        { 
+            margin: 10px 0; 
+        }
+        #messen-abbrechen, #messen-uebernehmen, #messen-anleitung /* cld0039 */
+        { 
+            width: 100%;
+            margin: 0 0 10px 0; 
+        }
+        .verbindung-felder select /* cld0039 */
+        { 
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 44px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 12px;
+            background: var(--feld);
+            color: var(--text);
+            font: inherit; 
+        }
+        #messen-rechnen label /* cld0039 */
+        { 
+            margin-top: 10px; 
+        }
+        #messen-leistung /* cld0039 */
+        { 
+            box-sizing: border-box;
+            width: 100%; 
+        }
+        .verbindung-tasten /* cld0037 */
+        { 
+            grid-template-columns: repeat(3, 1fr); 
+        }
+        .verbindung-tasten button /* cld0037 */
+        { 
+            padding: 4px;
+            font-size: 0.9em; 
+        }
+        #verbindung-meldung /* cld0037 */
+        { 
+            font-size: 1em;
+            color: var(--text); 
+        }
+        .fenster-inhalt 
+        { 
+            min-height: 0;
+            overflow-y: auto;
+            line-height: 1.4; 
+        }
+        .fenster-inhalt h3 
+        { 
+            margin: 14px 0 4px 0; 
+        }
+        .fenster-inhalt p 
+        { 
+            margin: 0; 
+        }
+        .fenster-inhalt ul, .fenster-inhalt ol 
+        { 
+            margin: 0;
+            padding-left: 22px; 
+        }
+        .fenster-inhalt li 
+        { 
+            margin-bottom: 4px; 
+        }
+        .info-hinweis /* cld0040 */
+        { 
+            margin-top: 12px;
+            padding: 2px 14px 12px 14px;
+            border: 1px solid var(--linie);
+            border-left: 4px solid #f59e0b;
+            border-radius: 10px; 
+        }
+        .fenster-inhalt a 
+        { 
+            color: var(--primary); 
+        }
+        .verbindung-felder 
+        { 
+            display: grid;
+            grid-template-columns: 1fr 90px;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 14px; 
+        }
+        .verbindung-felder input 
+        { 
+            box-sizing: border-box;
+            width: 100%; 
+        }
+        /* ENDE Anleitung, Adressen und Ports */ /* cld0036 */
+
         /* START Diagramme auf Tag, Woche oder Monat umschalten */ /* cld0029 */
         .cop-balken 
         { 
@@ -1116,6 +1412,26 @@ $detail_gruppen =
             font-size: 0.9em;
         }
 
+        /* START Test fuer Burn in Protection */ /* cld0030 */
+        .burn-in-zeile 
+        { 
+            display: flex;
+            align-items: center; 
+        }
+        /* Unscheinbar, aber mit genug Flaeche fuer den Finger. Der negative Rand haelt die Fusszeile so niedrig wie vorher */
+        #burn-in-test 
+        { 
+            width: auto;
+            min-height: 0;
+            margin: -12px 0;
+            padding: 12px;
+            background: none;
+            color: #475569;
+            font-size: 0.9em;
+            line-height: 1; 
+        }
+        /* ENDE Test fuer Burn in Protection */ /* cld0030 */
+
         @keyframes colorCycle 
         {
             0% { background: #ffffff; }
@@ -1152,7 +1468,7 @@ $detail_gruppen =
 
             h2, h3 { margin-bottom: 6px; font-size: 0.95em; } 
             input, button, .btn-senden, .zeit-fenster select { min-height: 36px; font-size: 0.95em; } 
-            .btn-step { width: 48px; font-size: 1.2em; } 
+            .btn-step { width: 48px; } /* cld0034 */
             .control-group { margin-bottom: 5px; padding-bottom: 5px; } 
             .befehl-zeile { margin-bottom: 5px; } 
             .detail-info { margin-top: 4px; font-size: 0.75em; } 
@@ -1162,29 +1478,29 @@ $detail_gruppen =
             .anzeige-gross { flex: 1; height: 100%; display: flex; flex-direction: column; } 
             .anzeige-gross + .column-right { flex: none; width: max(290px, 38vw); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: none; } /* cld0016 cld0017 cld0020 */
             .footer { margin-top: 4px; padding: 0; white-space: nowrap; } /* cld0014 */
-            #burn-in-timer { font-size: 9px; } /* cld0014 */
+            #burn-in-timer, #burn-in-test { font-size: 9px; } /* cld0014 cld0030 */
             .copyright { font-size: 11px; } /* cld0014 */
 
             /* Start: grosse Zahlen */
-            .start-anzeige .haupt-werte { flex: 1; min-height: 0; } 
-            .haupt-wert { display: flex; flex-direction: column; justify-content: center; padding: 0 2px; font-size: min(calc((100vw - 410px) * 0.12), calc((62vw - 120px) * 0.12), 12.5vh, max(22px, calc((100dvh - 285px) * 0.41))); } /* cld0015 cld0017 cld0024 */
-            .haupt-wert span { margin-bottom: 0; font-size: 15px; } 
+            .start-anzeige .haupt-werte { flex: none; grid-template-columns: 1fr 1.35fr 1fr 0.9fr; } /* cld0032 */
+            .start-anzeige .haupt-werte.ohne-cop { grid-template-columns: 1fr 1.35fr 1fr; } /* cld0040 */
+            .haupt-werte.ohne-cop > :nth-child(3) { grid-column: auto; } /* cld0040 */
+            .haupt-wert { padding: 4px 2px 8px 2px; font-size: calc((100vw - 136px) * 0.051); } /* cld0032 */
+            .start-anzeige .haupt-wert span { margin-bottom: 0; font-size: 17px; } /* cld0032 */
             .einheit { font-size: 0.35em; } 
-            .start-anzeige .zeile { padding: 5px 4px; font-size: 1.1em; } 
+            .start-anzeige .haupt-wert .einheit { font-size: 0.48em; } /* cld0035 */
+            .wert-pfeil { width: clamp(34px, 4.3vw, 52px); min-height: clamp(34px, 11.5vh, 58px); } /* cld0032 */
+            .start-anzeige .haupt-wert > div { line-height: max(clamp(34px, 11.5vh, 58px), 1.2em); } /* cld0032 */
+            .start-zeilen { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } /* cld0032 */
+            .start-zeilen .modus-zeile { grid-column: 1 / span 2; padding: 2px 4px; } /* cld0032 */
+            .start-zeilen .modus-zeile span { position: absolute; left: 4px; } /* cld0032 */
+            .start-zeilen .wert-pfeil, .start-zeilen .modus-zeile .wert-pfeil { width: clamp(42px, 6vw, 72px); } /* cld0032 */
+            .start-zeilen .zeile { min-height: 0; padding: 2px 4px; font-size: clamp(15px, min(4.6vh, 1.95vw), 22px); } /* cld0032 */
             #start-leistung { font-size: clamp(20px, calc((100dvh - 300px) * 0.2), 36px); } /* cld0027 */
             .zustaende { margin-top: 9px; } 
-            /* Das Einstellen fuellt dieselbe Hoehe, die Fusszeile steht immer unten */
-            .start-einstellen { display: flex; flex-direction: column; } 
-            .start-einstellen form { flex: 1; min-height: 0; display: flex; flex-direction: column; } 
-            .start-einstellen .control-group, .befehl-zeile { flex: 1; max-height: 62px; } 
-            .start-einstellen .stepper { height: 100%; } 
-            .start-einstellen .btn-step { height: 100%; } 
+            .befehl-zeile { flex: 1; } 
             #absenk-kasten .befehl-zeile { max-height: none; } 
-            #cmdForm .control-group label { display: none; } 
-            #modusText { padding: 0; font-size: 0.8em; } 
             .befehl-zeile .stepper { width: 158px; } 
-            .start-einstellen .befehl-zeile .stepper { width: 58%; } /* cld0017 */
-            .befehl-zeile input { padding: 0; } 
 
             /* Diagramme fuellen Breite und Hoehe, das Script passt die Zeichnung daran an */
             .diagramm-spalte > h2 { display: none; } 
@@ -1195,15 +1511,18 @@ $detail_gruppen =
 
             /* Heizkurve: rechts die Regler, darunter die gespeicherten Einstellungen */
             .regler-spalten > h3 { display: none; } 
-            .regler-zeile, .regler-punkte { margin-top: 0; } 
-            .regler-zeile { gap: 4px; } 
-            .regler-punkt { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; text-align: center; } 
-            .regler-punkt span, .regler-punkt .regler-wert { grid-column: 1 / span 2; order: 1; } 
-            .regler-punkt .btn-step { order: 3; } 
-            .regler-punkt .btn-step:last-child { order: 2; } /* Minus links, Plus rechts */
-            .regler-punkt span { font-size: 0.75em; white-space: nowrap; } 
             .regler-wert { font-size: 1.15em; white-space: nowrap; } 
-            #versatz-wert { font-size: 1em; } 
+            .regler-reihe { grid-template-columns: repeat(4, 1fr); gap: 0 clamp(8px, 1.4vw, 18px); margin-top: 6px; padding-top: 6px; } /* cld0033 */
+            .regler, .regler-versatz { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "name name name" "minus wert plus"; gap: 3px; } /* cld0033 */
+            .regler > span { font-size: 0.8em; } /* cld0033 */
+            .regler .regler-wert { font-size: clamp(14px, 1.5vw, 20px); } /* cld0033 */
+            .regler .btn-step { min-height: clamp(34px, 10vh, 48px); } /* cld0033 */
+            /* Schmale Handys: Tasten unter dem Wert, sonst werden sie zu klein zum Treffen */ /* cld0034 */
+            @media (max-width: 1050px) 
+            { 
+                .regler, .regler-versatz { grid-template-columns: 1fr 1fr; grid-template-areas: "name name" "wert wert" "minus plus"; gap: 1px 4px; } 
+                .regler .btn-step { min-height: 34px; } 
+            }
             #standard-info { display: none; } /* steht als gestrichelte Linie im Diagramm */
             .kurve-tasten { gap: 5px; margin-top: 5px; } 
             .kurve-tasten button { padding: 2px; font-size: 0.68em; } 
@@ -1281,6 +1600,163 @@ $detail_gruppen =
         <span id="rueckmeldung-text"></span>
     </div>
     <!-- ENDE Grosse Rueckmeldung --> <!-- cld0026 -->
+    <!-- START Anleitung --> <!-- cld0036 -->
+    <dialog id="info-fenster" class="verlauf-fenster" aria-labelledby="info-titel">
+        <div class="verlauf-kopf">
+            <h2 id="info-titel">Anleitung und Info</h2>
+            <button type="button" onclick="schliesse_fenster('info-fenster')">Schließen</button>
+        </div>
+        <div class="fenster-inhalt">
+            <h3>Wofür ist das?</h3>
+            <p>Anzeigen und Einstellen einer Heliotherm-Wärmepumpe über ihre serielle Schnittstelle (RS232), mit Anbindung an Loxone.</p>
+
+            <!-- START Getestete Anlage --> <!-- cld0040 -->
+            <div class="info-hinweis">
+                <h3>Getestet an nur einer einzigen Anlage</h3>
+                <ul>
+                    <li>Wärmepumpe: Heliotherm HP12E-K-BC (M-TEC), Direktverdampfung</li>
+                    <li>Heizung: Fußbodenheizung, 310 m²</li>
+                    <li>Heizkreispumpe: Wilo Stratos PARA 1-7</li>
+                    <li>Warmwasser: eigene Wärmepumpe</li>
+                    <li>Wandler: USR-TCP232-410S</li>
+                    <li>Strommessung: Shelly 3EM, misst beide Wärmepumpen zusammen</li>
+                </ul>
+                <p><b>Keine Gewähr.</b> Ob alles an anderen Anlagen funktioniert, ist nicht bekannt. Das gilt für alle Funktionen, besonders für COP, Wärmemenge und Durchfluss: Das sind berechnete Näherungswerte und keine geeichte Messung. Verwendung auf eigene Verantwortung.</p>
+            </div>
+            <!-- ENDE Getestete Anlage --> <!-- cld0040 -->
+
+            <h3>Andere Geräte</h3>
+            <ul>
+                <li><b>Wahrscheinlich geeignet, hier nicht getestet:</b> andere Heliotherm mit gleicher serieller Schnittstelle, zum Beispiel HP08E-K-BC, HP12L-M-BC, HP05S07W-WEB, HP08S10W-WEB, HP10S12W-WEB.</li>
+                <li>Bei einem anderen Modell zuerst nur die Werte mit der Anzeige der Pumpe vergleichen und erst danach etwas verstellen.</li>
+            </ul>
+
+            <h3>Anschließen</h3>
+            <ol>
+                <li><b>Wandler einbauen:</b> Zwischen Pumpe und Netzwerk gehört ein Seriell-LAN-Wandler (RS232 auf LAN). Getestet mit <b>USR-TCP232-410S</b> von USR IOT (<a href="https://www.amazon.de/dp/B07C1TC165" target="_blank" rel="noopener noreferrer">Kaufbeispiel bei Amazon</a>). Andere Geräte dieser Marke gehen vermutlich auch, wenn sie WebSocket können. Ein einfacher TCP-Wandler reicht nicht.</li>
+                <li><b>Kommunikation an der Pumpe aktivieren:</b>
+                    <ul>
+                        <li>Kabel: gekreuztes 9-poliges RS232-Kabel (Nullmodemkabel) am Stecker -X26 „Modem COM“</li>
+                        <li>Am Regler unter „Benutzerebene“ als „Fachmann“ anmelden, den Code kennt der Installateur</li>
+                        <li>Unter „Modem“ die „Verbindungsart“ auf „Direkt“ stellen</li>
+                        <li>Dort auch die „Baud Rate“ auf 19200 stellen</li>
+                        <li>Ältere Pumpen haben diesen Menüpunkt teilweise nicht, sie laufen anscheinend fest mit 19200.</li>
+                    </ul>
+                    Quelle: <a href="https://loxwiki.atlassian.net/wiki/spaces/LOX/pages/1583089663/Heliotherm+Open+Source" target="_blank" rel="noopener noreferrer">LoxWiki</a>
+                </li>
+                <li><b>Wandler einstellen</b> (auf seiner eigenen Webseite):
+                    <ul>
+                        <li>Serielle Schnittstelle: Baud Rate 19200, Data bit 8, Parity None, Stop bit 1, Flow ctrl XON/XOFF</li>
+                        <li>Websocket Port 4001, Websocket Direction RS232</li>
+                        <li>Die Baud Rate muss am Wandler und an der Pumpe gleich sein.</li>
+                    </ul>
+                </li>
+                <li><b>Feste Adresse:</b> Dem Wandler im Router immer dieselbe IP geben.</li>
+                <li><b>Eintragen:</b> Adressen und Ports unter „Einstellungen“ eintragen, „Kommunikation testen“ und dann speichern. Nach einer Minute müssen Werte kommen.</li>
+            </ol>
+
+            <h3 id="info-durchfluss">Durchfluss messen</h3> <!-- cld0038 -->
+            <p>Nur nötig, wenn die Wärmepumpe ihre Wärmemenge nicht richtig meldet. Das erkennt man auf „Werte und Info“: „Wärme Heizung“ steigt nicht, obwohl der Verdichter läuft. Meldet sie richtig, in den Einstellungen 0 eintragen.</p>
+            <p>In den Einstellungen auf „Messen“ tippen. Das Modell der Umwälzpumpe muss man nicht kennen.</p>
+            <ol>
+                <li>Alle Heizkreise öffnen und die Heizkreispumpe so einstellen, wie sie immer läuft.</li>
+                <li>Die Messung starten. Auf Wunsch stellt sie den Raum Soll höher, damit der Verdichter anspringt, und danach wieder zurück. Der Verdichter muss 40 Minuten am Stück nur für die Heizung laufen.</li>
+                <li>Die Heizleistung aus dem Datenblatt der Wärmepumpe eintippen, passend zu den gemessenen Temperaturen. Nicht die Stromaufnahme nehmen.</li>
+                <li>Übernehmen und speichern.</li>
+            </ol>
+            <p>Gerechnet wird: Heizleistung in Watt ÷ (1,163 × Unterschied in Grad). Beispiel: 12000 ÷ (1,163 × 4,5) = rund 2300 l/h. Das geht nur bei Wärmepumpen mit fester Leistung.</p>
+            <p>Genauer misst ein Installateur mit einem Ultraschall-Messgerät außen am Rohr. Manche Umwälzpumpen zeigen den Durchfluss auch selbst an.</p>
+            <p>Der Wert gilt nur, solange die Pumpe nicht verstellt wird und keine Heizkreise zugehen. Ist er 10 % falsch, ist auch der COP der Heizung 10 % falsch.</p>
+
+            <h3>Bedienen</h3>
+            <ul>
+                <li><b>Start:</b> Mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen. Werte mit › zeigen beim Antippen den Verlauf.</li>
+                <li><b>Heizkurve und Zeiten:</b> Erst ändern, dann „Senden“.</li>
+                <li><b>COP:</b> Braucht einen Shelly 3EM, der den Strom der Wärmepumpe misst. Solange nichts berechnet ist, wird er nicht angezeigt.</li>
+                <li><b>Loxone:</b> Bekommt jede Minute alle Werte per UDP. Befehle gehen an commands.php, zum Beispiel commands.php?hkrsoll=22.5</li>
+            </ul>
+        </div>
+    </dialog>
+    <!-- ENDE Anleitung --> <!-- cld0036 -->
+    <!-- START Adressen und Ports --> <!-- cld0036 -->
+    <dialog id="verbindung-fenster" class="verlauf-fenster" aria-labelledby="verbindung-titel">
+        <div class="verlauf-kopf">
+            <h2 id="verbindung-titel">Einstellungen</h2>
+            <button type="button" onclick="schliesse_fenster('verbindung-fenster')">Schließen</button>
+        </div>
+        <div class="fenster-inhalt">
+            <div class="verbindung-felder">
+                <div>
+                    <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
+                    <input type="text" id="pumpe_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="pumpe_port">Port</label>
+                    <input type="text" id="pumpe_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="loxone_adresse">Loxone: IP oder Name</label>
+                    <input type="text" id="loxone_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="loxone_port">Port (UDP)</label>
+                    <input type="text" id="loxone_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="feld-breit"> <!-- cld0038 -->
+                    <label for="shelly_adresse">Shelly 3EM: IP oder Name, leer = kein COP</label>
+                    <input type="text" id="shelly_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="feld-breit"> <!-- cld0039 -->
+                    <label for="warmwasser_pumpe">Warmwasser</label>
+                    <select id="warmwasser_pumpe">
+                        <option value="">Bitte wählen</option>
+                        <option value="eigen">Eigene Wärmepumpe nur für Warmwasser</option>
+                        <option value="gemeinsam">Macht die Heizungs-Wärmepumpe mit</option>
+                    </select>
+                </div>
+                <div> <!-- cld0038 -->
+                    <label for="durchfluss">Durchfluss Heizkreis in l/h, 0 = Wärmezähler der Pumpe</label>
+                    <input type="text" id="durchfluss" inputmode="numeric" maxlength="5" autocomplete="off">
+                </div>
+                <button type="button" id="messen-knopf" onclick="oeffne_messen()" disabled>Messen</button> <!-- cld0038 cld0039 -->
+                <div id="messen-bedingungen" class="detail-info feld-breit"></div> <!-- cld0039 -->
+            </div>
+            <div class="info-tasten verbindung-tasten"> <!-- cld0037 -->
+                <button type="button" id="verbindung-standard" onclick="lade_verbindung_standard()" disabled>Standard eintragen</button>
+                <button type="button" id="verbindung-testen" onclick="teste_verbindung()" disabled>Kommunikation testen</button> <!-- cld0037 -->
+                <button type="button" id="verbindung-senden" class="btn-senden" onclick="speichere_verbindung()" disabled>Speichern</button>
+            </div>
+            <div id="verbindung-meldung" class="detail-info" role="status"></div>
+        </div>
+    </dialog>
+    <!-- ENDE Adressen und Ports --> <!-- cld0036 -->
+    <!-- START Durchfluss messen --> <!-- cld0039 -->
+    <dialog id="messen-fenster" class="verlauf-fenster" aria-labelledby="messen-titel">
+        <div class="verlauf-kopf">
+            <h2 id="messen-titel">Durchfluss messen</h2>
+            <button type="button" onclick="schliesse_fenster('messen-fenster')">Schließen</button>
+        </div>
+        <div class="fenster-inhalt">
+            <div id="messen-stand" class="messen-wert" role="status">--</div>
+            <div id="messen-starten" hidden>
+                <p id="messen-frage"></p>
+                <div class="info-tasten messen-tasten">
+                    <button type="button" id="messen-erhoehen" class="btn-senden" onclick="sende_messen({ start: 'erhoehen' })">Ja, erhöhen und messen</button>
+                    <button type="button" onclick="sende_messen({ start: 'warten' })">Nein, nur warten</button>
+                </div>
+            </div>
+            <button type="button" id="messen-abbrechen" onclick="sende_messen({ abbrechen: true })" hidden>Messung abbrechen</button>
+            <div id="messen-rechnen" hidden>
+            <p id="messen-werte" class="messen-wert"></p>
+            <label for="messen-leistung"><b>Heizleistung der Wärmepumpe in kW</b> (Datenblatt, nicht die Stromaufnahme)</label>
+            <input type="text" id="messen-leistung" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="z. B. 12,0" oninput="rechne_durchfluss()">
+            <div id="messen-ergebnis" class="messen-wert" role="status"></div>
+            <button type="button" id="messen-uebernehmen" class="btn-senden" onclick="uebernehme_durchfluss()" disabled>Übernehmen</button>
+            </div>
+            <button type="button" id="messen-anleitung" onclick="zeige_messanleitung()">Anleitung</button>
+        </div>
+    </dialog>
+    <!-- ENDE Durchfluss messen --> <!-- cld0039 -->
     <!-- START Verlauf als Graph --> <!-- cld0024 -->
     <dialog id="verlauf-fenster" class="verlauf-fenster" aria-labelledby="verlauf-titel">
         <div class="verlauf-kopf">
@@ -1309,8 +1785,8 @@ $detail_gruppen =
         <button type="button" class="aktiv" onclick="zeige_seite(0)">Start</button>
         <button type="button" onclick="zeige_seite(1)">Heizkurve</button>
         <button type="button" onclick="zeige_seite(2)">Zeiten</button> <!-- cld0010 -->
-        <button type="button" onclick="zeige_seite(3)">COP</button> <!-- cld0011 -->
-        <button type="button" onclick="zeige_seite(4)">Werte</button> <!-- cld0011 -->
+        <button type="button" onclick="zeige_seite(3)" id="cop-knopf" hidden>COP</button> <!-- cld0011 cld0040 -->
+        <button type="button" onclick="zeige_seite(4)">Werte und Info</button> <!-- cld0011 cld0036 -->
     </nav>
     <div class="seiten" id="seiten">
     <section class="seite">
@@ -1318,16 +1794,47 @@ $detail_gruppen =
     <div class="main-layout">
         <div class="column-left anzeige-gross start-anzeige"> <!-- cld0012 -->
             <!-- START Live Daten --> <!-- cld0009 -->
-            <div class="haupt-werte">
+            <div class="haupt-werte ohne-cop" id="haupt-werte"> <!-- cld0040 -->
                 <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
-                <div class="haupt-wert"><span>Raum Soll</span><div><b id="val-HKR Soll_Raum">--</b><i class="einheit"> °C</i></div></div>
+                <!-- START Raum Soll mit Pfeilen --> <!-- cld0032 -->
+                <div class="haupt-wert wert-aendern"><span>Raum Soll</span>
+                    <div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', -1)" aria-label="Raum Soll kleiner">−</button> <!-- cld0034 -->
+                        <div><b id="start-wert-hkrsoll">--</b><i class="einheit"> °C</i></div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', 1)" aria-label="Raum Soll größer">+</button> <!-- cld0034 -->
+                    </div>
+                </div>
+                <!-- ENDE Raum Soll mit Pfeilen --> <!-- cld0032 -->
                 <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="warmwasser"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
-                <div class="haupt-wert antippbar" role="button" tabindex="0" id="start-cop-feld"><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 cld0025 cld0028 -->
+                <div class="haupt-wert antippbar" role="button" tabindex="0" id="start-cop-feld" hidden><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 cld0025 cld0028 -->
             </div>
-            <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><b id="start-leistung">--</b></div> <!-- cld0024 -->
-            <div class="zeile"><span>Betriebsmodus</span><b id="text-Betriebsart">--</b></div>
-            <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
-            <div class="zeile"><span>Warmwasser Min / Max<small>Heizzeiten werden über Loxone gestellt</small></span><b id="val-WW Minimaltemp.">--</b> / <b id="val-WW Normaltemp.">--</b> °C</div>
+            <!-- START Zeilen, aenderbare Werte mit Pfeilen --> <!-- cld0032 -->
+            <div class="start-zeilen">
+                <div class="zeile wert-aendern modus-zeile"><span>Betriebsmodus</span>
+                    <div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', -1)" aria-label="Vorheriger Betriebsmodus">◀</button>
+                        <div><b id="start-wert-modus">--</b></div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', 1)" aria-label="Nächster Betriebsmodus">▶</button>
+                    </div>
+                </div>
+                <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><b id="start-leistung">--</b></div> <!-- cld0024 -->
+                <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
+                <div class="zeile wert-aendern"><span>Warmwasser Min</span>
+                    <div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', -1)" aria-label="Warmwasser Min kleiner">−</button> <!-- cld0034 -->
+                        <div><b id="start-wert-wwmin">--</b><i class="einheit"> °C</i></div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', 1)" aria-label="Warmwasser Min größer">+</button> <!-- cld0034 -->
+                    </div>
+                </div>
+                <div class="zeile wert-aendern"><span>Warmwasser Max</span> <!-- cld0035 -->
+                    <div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', -1)" aria-label="Warmwasser Max kleiner">−</button> <!-- cld0034 -->
+                        <div><b id="start-wert-wwmax">--</b><i class="einheit"> °C</i></div>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', 1)" aria-label="Warmwasser Max größer">+</button> <!-- cld0034 -->
+                    </div>
+                </div>
+            </div>
+            <!-- ENDE Zeilen, aenderbare Werte mit Pfeilen --> <!-- cld0032 -->
             <div class="zustaende">
                 <div class="zustand"><span>Verdichter</span><div id="stat-Verdichter_Status" class="status-pill">AUS</div></div>
                 <div class="zustand"><span>Heizpumpe</span><div id="stat-Heizkreispumpe" class="status-pill">AUS</div></div>
@@ -1335,51 +1842,13 @@ $detail_gruppen =
                 <div class="zustand"><span>Störung</span><div id="text-Stoerung" class="status-pill">--</div></div> <!-- cld0001 -->
             </div>
             <!-- ENDE Live Daten --> <!-- cld0009 -->
-        </div>
-        <div class="column-right start-einstellen"> <!-- cld0014 -->
-            <h3>Einstellen</h3>
-            <form id="cmdForm"> <!-- cld0021 -->
-                <div class="control-group">
-                    <label>Betriebsmodus</label>
-                    <div class="stepper">
-                        <button type="button" class="btn-step" onclick="stepModus(-1)" aria-label="Vorheriger Modus">‹</button>
-                        <input type="text" id="modusText" readonly value="-- Keine Änderung --">
-                        <input type="hidden" name="modus" id="modusVal" value="">
-                        <button type="button" class="btn-step" onclick="stepModus(1)" aria-label="Nächster Modus">›</button>
-                    </div>
-                </div>
-                <!-- START Zeilen fuer Sollwerte --> <!-- cld0009 -->
-                <div class="befehl-zeile">
-                    <label for="hkrsoll">Heizkreis Soll</label>
-                    <div class="stepper">
-                        <button type="button" class="btn-step" onclick="stepVal('hkrsoll',-1,'HKR Soll_Raum')" aria-label="Heizkreis Soll kleiner">−</button>
-                        <input type="number" step="any" min="10" max="25" id="hkrsoll" name="hkrsoll" placeholder="--"> <!-- cld0002 -->
-                        <button type="button" class="btn-step" onclick="stepVal('hkrsoll',1,'HKR Soll_Raum')" aria-label="Heizkreis Soll größer">+</button>
-                    </div>
-                </div>
-                <div class="befehl-zeile">
-                    <label for="wwmin">Warmwasser Min</label>
-                    <div class="stepper">
-                        <button type="button" class="btn-step" onclick="stepVal('wwmin',-1,'WW Minimaltemp.')" aria-label="Warmwasser Min kleiner">−</button>
-                        <input type="number" step="any" min="5" max="45" id="wwmin" name="wwmin" placeholder="--"> <!-- cld0002 -->
-                        <button type="button" class="btn-step" onclick="stepVal('wwmin',1,'WW Minimaltemp.')" aria-label="Warmwasser Min größer">+</button>
-                    </div>
-                </div>
-                <div class="befehl-zeile">
-                    <label for="wwmax">Warmwasser Max</label>
-                    <div class="stepper">
-                        <button type="button" class="btn-step" onclick="stepVal('wwmax',-1,'WW Normaltemp.')" aria-label="Warmwasser Max kleiner">−</button>
-                        <input type="number" step="any" min="10" max="75" id="wwmax" name="wwmax" placeholder="--"> <!-- cld0002 -->
-                        <button type="button" class="btn-step" onclick="stepVal('wwmax',1,'WW Normaltemp.')" aria-label="Warmwasser Max größer">+</button>
-                    </div>
-                </div>
-                <!-- ENDE Zeilen fuer Sollwerte --> <!-- cld0009 -->
-                <button type="submit" id="start-senden" class="btn-senden">Senden</button> <!-- cld0021 -->
-                <div id="start-meldung" class="detail-info" role="status"></div> <!-- cld0021 -->
-            </form>
+            <div id="start-meldung" class="nur-vorlesen" role="status"></div> <!-- sichtbar ist das grosse Fenster --> <!-- cld0021 cld0032 -->
             <div class="footer">
                 <div class="footer-info">
-                    <div id="burn-in-timer">Burn in Protection Start in: --:--</div>
+                    <div class="burn-in-zeile"> <!-- cld0030 -->
+                        <div id="burn-in-timer">Burn in Protection Start in: --:--</div>
+                        <button type="button" id="burn-in-test" onclick="runBurnInProtection(5)" aria-label="Burn in Protection testen">Test</button> <!-- cld0030 -->
+                    </div>
                     <div id="last-update-time">Lade...</div>
                 </div>
                 <div class="copyright">&copy; reibbi</div>
@@ -1396,6 +1865,7 @@ $detail_gruppen =
                 <div class="kurve-legende">
                     <span><i></i>Einstellung</span>
                     <span><i class="legende-standard"></i>Standard</span>
+                    <span><i class="legende-werk"></i>Werk</span> <!-- cld0031 -->
                 </div>
                 <div class="kurve-rahmen" id="kurve-rahmen"> <!-- cld0022 -->
                 <svg id="heizkurve-bild" viewBox="0 0 360 230" role="img" aria-label="Heizkurve: Rücklauf-Solltemperatur je Außentemperatur">
@@ -1408,41 +1878,37 @@ $detail_gruppen =
                 <!-- ENDE Punkte ziehen --> <!-- cld0008 -->
                 </div>
                 <div id="kurve-info" class="detail-info">Heizkurve wird geladen...</div>
-                <div id="kurve-jetzt" class="detail-info"></div>
-            </div>
-            <div class="column-right regler-spalten"> <!-- cld0012 -->
-                <h3>Feinjustierung</h3>
-                <div class="control-group">
-                    <label>Raum-Versatz (ganze Kurve)</label>
-                    <div class="regler-zeile">
+                <!-- START Regler unter dem Diagramm --> <!-- cld0033 -->
+                <div class="regler-reihe">
+                    <div class="regler regler-versatz">
+                        <span>Raum-Versatz</span>
                         <button type="button" class="btn-step" onclick="aendere_versatz(-1)" aria-label="Raum-Versatz kleiner">−</button>
                         <div id="versatz-wert" class="regler-wert">--</div>
                         <button type="button" class="btn-step" onclick="aendere_versatz(1)" aria-label="Raum-Versatz größer">+</button>
                     </div>
-                </div>
-                <div class="control-group">
-                    <label>Rücklauf Soll je Außentemperatur</label>
-                    <div class="regler-punkte">
-                        <div class="regler-punkt">
-                            <span>−15 °C</span>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(2, 1)" aria-label="Punkt bei -15 Grad höher">+</button>
-                            <div id="punkt-kalt" class="regler-wert">--</div>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(2, -1)" aria-label="Punkt bei -15 Grad niedriger">−</button>
-                        </div>
-                        <div class="regler-punkt">
-                            <span>0 °C (Knick)</span>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(1, 1)" aria-label="Knick bei 0 Grad höher">+</button>
-                            <div id="punkt-null" class="regler-wert">--</div>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(1, -1)" aria-label="Knick bei 0 Grad niedriger">−</button>
-                        </div>
-                        <div class="regler-punkt">
-                            <span>+18 °C</span>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(0, 1)" aria-label="Punkt bei +18 Grad höher">+</button>
-                            <div id="punkt-warm" class="regler-wert">--</div>
-                            <button type="button" class="btn-step" onclick="aendere_punkt(0, -1)" aria-label="Punkt bei +18 Grad niedriger">−</button>
-                        </div>
+                    <div class="regler">
+                        <span>−15 °C</span>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(2, -1)" aria-label="Punkt bei -15 Grad niedriger">−</button>
+                        <div id="punkt-kalt" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(2, 1)" aria-label="Punkt bei -15 Grad höher">+</button>
+                    </div>
+                    <div class="regler">
+                        <span>0 °C (Knick)</span>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(1, -1)" aria-label="Knick bei 0 Grad niedriger">−</button>
+                        <div id="punkt-null" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(1, 1)" aria-label="Knick bei 0 Grad höher">+</button>
+                    </div>
+                    <div class="regler">
+                        <span>+18 °C</span>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(0, -1)" aria-label="Punkt bei +18 Grad niedriger">−</button>
+                        <div id="punkt-warm" class="regler-wert">--</div>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(0, 1)" aria-label="Punkt bei +18 Grad höher">+</button>
                     </div>
                 </div>
+                <!-- ENDE Regler unter dem Diagramm --> <!-- cld0033 -->
+            </div>
+            <div class="column-right regler-spalten"> <!-- cld0012 -->
+                <h3>Übernehmen</h3> <!-- cld0033 -->
                 <button type="button" id="kurve-senden" class="btn-senden" onclick="sende_kurve()" disabled>Senden</button>
                 <div class="kurve-tasten">
                     <button type="button" id="kurve-verwerfen" onclick="verwerfe_kurve()" disabled>Änderung verwerfen</button>
@@ -1451,6 +1917,13 @@ $detail_gruppen =
                 </div>
                 <div id="kurve-meldung" class="detail-info" role="status"></div>
                 <div id="standard-info" class="detail-info"></div>
+                <div id="kurve-jetzt" class="detail-info"></div>
+                <!-- START Erklaerung --> <!-- cld0031 -->
+                <div class="detail-info kurve-erklaerung">
+                    <span><b>Raum-Versatz:</b> ganze Kurve höher oder tiefer, +1 macht den Raum etwa 1 Grad wärmer.</span>
+                    <span><b>−15 °C:</b> wirkt nur bei Frost. <b>0 °C (Knick):</b> wirkt am meisten um 0 °C. <b>+18 °C:</b> wirkt bei mildem Wetter.</span>
+                </div>
+                <!-- ENDE Erklaerung --> <!-- cld0031 -->
 
                 <!-- START Gespeicherte Einstellungen --> <!-- cld0007 -->
                 <div class="einstellungen">
@@ -1525,7 +1998,7 @@ $detail_gruppen =
     <!-- ENDE Seite Zeiten --> <!-- cld0010 -->
 
     <!-- START Seite COP --> <!-- cld0011 -->
-    <section class="seite">
+    <section class="seite" id="cop-seite" hidden> <!-- cld0040 -->
         <div class="main-layout">
             <div class="column-left anzeige-gross diagramm-spalte"> <!-- cld0012 -->
                 <h2>COP der Heizung (ca.)</h2> <!-- cld0025 -->
@@ -1572,8 +2045,14 @@ $detail_gruppen =
 
     <!-- START Seite Werte, nur Anzeige --> <!-- cld0003 -->
     <section class="seite">
+        <div class="werte-gruppe"> <!-- cld0036 -->
+            <div class="info-tasten">
+                <button type="button" onclick="document.getElementById('info-fenster').showModal()">Anleitung und Info</button>
+                <button type="button" onclick="oeffne_verbindung()">Einstellungen</button>
+            </div>
+        </div>
         <div class="werte-gruppe">
-            <h3>Einstellungen</h3>
+            <h3>Einstellungen der Pumpe</h3> <!-- cld0036 -->
             <div class="grid">
                 <div class="card"><span>Heizgrenze</span><b id="val-HKR Heizgrenze">--</b> °C</div>
                 <div class="card"><span>Aufheiztemp.</span>+<b id="val-HKR Aufheiztemp. (K)">--</b> °C</div>
@@ -1610,63 +2089,38 @@ $detail_gruppen =
     </div>
     </div>
     <script>
+        const cop_berechnung = <?php echo json_encode($cop_berechnung); ?>; //cld0038
+        const cop_eingerichtet = <?php echo json_encode($cop_eingerichtet); ?>; //cld0040
         const modusNamen = { 0: "Wärmepumpe Aus", 1: "Automatik", 2: "Kühlbetrieb", 3: "Sommerbetrieb", 4: "Dauerbetrieb", 5: "Absenkbetrieb", 6: "Urlaub", 7: "Partymodus" };
-        const modusKeys = [null, 0, 1, 2, 3, 4, 5, 6, 7];
-        let currentModusIdx = 0;
-        
-        function stepModus(dir) 
-        {
-            currentModusIdx = (currentModusIdx + dir + modusKeys.length) % modusKeys.length;
-            const val = modusKeys[currentModusIdx];
-            const inputEl = document.getElementById('modusText');
-            const hiddenEl = document.getElementById('modusVal');
-
-            hiddenEl.value = val === null ? "" : val;
-            inputEl.value = val === null ? "-- Keine Änderung --" : modusNamen[val];
-
-            // Farbe anpassen: Grau wenn null, Weiß wenn ein Modus gewählt ist
-            if (val === null) 
-            {
-                inputEl.style.color = "#94a3b8";
-            }
-            else 
-            {
-                inputEl.style.color = "#ffffff";
-            }
-        }
-        
-
-        function stepVal(id, c, k) 
-        { 
-            let i = document.getElementById(id); 
-            let v = parseFloat(i.value) || parseFloat(pumpen_werte[k]) || 0; 
-            // START Grenzwerte: min und max stehen am Eingabefeld //cld0002
-            let neuer_wert = v + c;
-            const minimum = parseFloat(i.min);
-            const maximum = parseFloat(i.max);
-            if(neuer_wert < minimum)
-            {
-                neuer_wert = minimum;
-            }
-            if(neuer_wert > maximum)
-            {
-                neuer_wert = maximum;
-            }
-            i.value = neuer_wert;
-            // ENDE Grenzwerte //cld0002
-        }
-        
         // START Drei Seiten zum Wischen //cld0005
+        // Nummern der Seiten, die es gerade gibt. Ausgeblendete zaehlen beim Wischen nicht mit //cld0040
+        function sichtbare_seiten()
+        {
+            const nummern = [];
+            document.querySelectorAll('.seite').forEach((seite, nummer) =>
+            {
+                if(!seite.hidden)
+                {
+                    nummern.push(nummer);
+                }
+            });
+            return nummern;
+        }
+
         function zeige_seite(nummer)
         {
             const seiten = document.getElementById('seiten');
-            seiten.scrollTo({ left: nummer * seiten.clientWidth, behavior: 'smooth' });
+            const ziel = sichtbare_seiten().indexOf(nummer); //cld0040
+            if(ziel >= 0) //cld0040
+            {
+                seiten.scrollTo({ left: ziel * seiten.clientWidth, behavior: 'smooth' }); //cld0040
+            }
         }
 
         function markiere_seite()
         {
             const seiten = document.getElementById('seiten');
-            const aktuelle = Math.round(seiten.scrollLeft / seiten.clientWidth);
+            const aktuelle = sichtbare_seiten()[Math.round(seiten.scrollLeft / seiten.clientWidth)]; //cld0040
             document.querySelectorAll('.seiten-nav button').forEach((knopf, nummer) =>
             {
                 knopf.classList.toggle('aktiv', nummer === aktuelle);
@@ -1679,13 +2133,273 @@ $detail_gruppen =
         }
         // ENDE Drei Seiten zum Wischen //cld0005
 
+        // START Anleitung, Adressen und Ports //cld0036
+        const verbindung_felder = ['pumpe_adresse', 'pumpe_port', 'loxone_adresse', 'loxone_port', 'shelly_adresse', 'durchfluss', 'warmwasser_pumpe']; //cld0038 //cld0039
+        let verbindung_standard = null;
+
+        function schliesse_fenster(name)
+        {
+            document.getElementById(name).close();
+        }
+
+        function zeige_messanleitung() //cld0038
+        {
+            document.getElementById('info-fenster').showModal();
+            document.getElementById('info-durchfluss').scrollIntoView();
+        }
+
+        function verbindung_meldung(text)
+        {
+            document.getElementById('verbindung-meldung').innerText = text;
+        }
+
+        function zeige_verbindung(werte)
+        {
+            verbindung_felder.forEach(feld =>
+            {
+                document.getElementById(feld).value = werte[feld];
+            });
+        }
+
+        function uebernehme_verbindung(antwort)
+        {
+            verbindung_standard = antwort.standard;
+            zeige_verbindung(antwort.verbindung);
+            document.getElementById('verbindung-standard').disabled = false;
+            document.getElementById('verbindung-testen').disabled = false; //cld0037
+            document.getElementById('verbindung-senden').disabled = false;
+            lade_messung(); //cld0039
+        }
+
+        function oeffne_verbindung()
+        {
+            verbindung_meldung("");
+            document.getElementById('verbindung-fenster').showModal();
+            fetch('verbindung.php').then(res => res.json()).then(uebernehme_verbindung).catch(e => verbindung_meldung("⚠ Einstellungen nicht lesbar."));
+        }
+
+        function lade_verbindung_standard()
+        {
+            zeige_verbindung(verbindung_standard);
+            verbindung_meldung("Standard eingetragen. Mit Speichern gilt er.");
+        }
+
+        function lies_verbindung_felder() //cld0037
+        {
+            const daten = {};
+            verbindung_felder.forEach(feld =>
+            {
+                daten[feld] = document.getElementById(feld).value.trim();
+            });
+            return daten;
+        }
+
+        // START Durchfluss messen //cld0039
+        let messen_ergebnis = null; // letzte Messung
+        let messen_durchfluss = null;
+
+        // Was gerade laeuft, in Worten
+        function messung_text(messung)
+        {
+            if(messung === null)
+            {
+                return "Noch nicht gemessen.";
+            }
+            if(!messung.aktiv)
+            {
+                return messung.hinweis;
+            }
+            if(messung.phase === 'stellen')
+            {
+                return "Raum Soll wird auf " + zahl_text(messung.raum_neu) + " °C gestellt, das dauert bis zu 2 Minuten.";
+            }
+            if(messung.phase === 'zurueck')
+            {
+                return messung.hinweis + " Raum Soll wird auf " + zahl_text(messung.raum_alt) + " °C zurückgestellt...";
+            }
+
+            let zusatz = "";
+            if(messung.raum_neu !== null)
+            {
+                zusatz = " Raum Soll ist so lange " + zahl_text(messung.raum_neu) + " statt " + zahl_text(messung.raum_alt) + " °C.";
+            }
+            if(messung.beginn === null)
+            {
+                return "Warte, bis der Verdichter anspringt." + zusatz;
+            }
+            return "Der Verdichter heizt seit " + Math.round((messung.zeit - messung.beginn) / 60) + " von 40 Minuten." + zusatz;
+        }
+
+        function zeige_messung(antwort)
+        {
+            if(antwort.fehler)
+            {
+                document.getElementById('messen-stand').innerText = "⚠ " + antwort.fehler;
+                return;
+            }
+
+            // Messen gibt es erst, wenn alles dafuer da ist
+            const messung = antwort.messung;
+            const laeuft = (messung !== null && messung.aktiv);
+            document.getElementById('messen-knopf').disabled = (!antwort.bereit && !laeuft);
+            let fehlt = "";
+            if(!antwort.bereit)
+            {
+                fehlt = "Messen geht, sobald das hier überall passt:";
+                antwort.bedingungen.forEach(bedingung =>
+                {
+                    let zeichen = "⚠ ";
+                    if(bedingung.ok)
+                    {
+                        zeichen = "✅ ";
+                    }
+                    fehlt += "\n" + zeichen + bedingung.text;
+                });
+            }
+            document.getElementById('messen-bedingungen').innerText = fehlt;
+
+            document.getElementById('messen-stand').innerText = messung_text(messung);
+            document.getElementById('messen-starten').hidden = laeuft;
+            document.getElementById('messen-abbrechen').hidden = (!laeuft || messung.phase === 'zurueck');
+            document.getElementById('messen-erhoehen').disabled = (antwort.grund !== "");
+            let frage = "Den Raum Soll nicht erhöhen: " + antwort.grund;
+            if(antwort.grund === "")
+            {
+                frage = "Soll der Raum Soll dafür von " + zahl_text(antwort.raum_alt) + " auf " + zahl_text(antwort.raum_neu)
+                      + " °C gestellt werden, damit der Verdichter anspringt? Nach der Messung, spätestens nach 2,5 Stunden, wird er von selbst zurückgestellt. Die Seite darf dabei geschlossen sein.";
+            }
+            if(messung !== null && messung.ergebnis !== null)
+            {
+                frage = "Noch einmal messen: " + frage;
+            }
+            document.getElementById('messen-frage').innerText = frage;
+
+            messen_ergebnis = null;
+            if(messung !== null)
+            {
+                messen_ergebnis = messung.ergebnis;
+            }
+            document.getElementById('messen-rechnen').hidden = (messen_ergebnis === null);
+            if(messen_ergebnis !== null)
+            {
+                document.getElementById('messen-werte').innerText = "✅ " + messen_ergebnis.zeit + ": Vorlauf " + zahl_text(messen_ergebnis.vorlauf)
+                    + " °C, Rücklauf " + zahl_text(messen_ergebnis.ruecklauf) + " °C, Unterschied " + messen_ergebnis.unterschied.toFixed(2).replace('.', ',')
+                    + " °C, außen " + zahl_text(messen_ergebnis.aussen) + " °C, Strom " + messen_ergebnis.watt + " W";
+            }
+            rechne_durchfluss();
+        }
+
+        function lade_messung()
+        {
+            fetch('messen.php').then(res => res.json()).then(zeige_messung)
+                .catch(e => document.getElementById('messen-stand').innerText = "⚠ Messung nicht lesbar.");
+        }
+
+        function sende_messen(auftrag)
+        {
+            fetch('messen.php', json_anfrage(auftrag)).then(res => res.json()).then(zeige_messung)
+                .catch(e => document.getElementById('messen-stand').innerText = "⚠ Senden fehlgeschlagen.");
+        }
+
+        function rechne_durchfluss()
+        {
+            const leistung = parseFloat(document.getElementById('messen-leistung').value.replace(',', '.'));
+            let text = "";
+            messen_durchfluss = null;
+            if(messen_ergebnis !== null && leistung > 0)
+            {
+                // 1 Liter Wasser um 1 Grad erwaermen braucht 1,163 Wh. Genauer als auf 10 l/h ist die Messung nicht
+                const liter = Math.round(leistung * 1000 / (1.163 * messen_ergebnis.unterschied) / 10) * 10;
+                // Der gemessene Strom zeigt, ob die Heizleistung stimmen kann
+                const cop = leistung * 1000 / messen_ergebnis.watt;
+                text = "⚠ Das kann nicht stimmen, bitte die Heizleistung prüfen.";
+                if(messen_ergebnis.unterschied >= 1 && liter >= 100 && liter <= 20000 && cop >= 2 && cop <= 8)
+                {
+                    messen_durchfluss = liter;
+                    text = "Durchfluss: " + liter + " l/h (COP wäre " + zahl_text(cop) + ")";
+                }
+            }
+            document.getElementById('messen-ergebnis').innerText = text;
+            document.getElementById('messen-uebernehmen').disabled = (messen_durchfluss === null);
+        }
+
+        function oeffne_messen()
+        {
+            document.getElementById('messen-fenster').showModal();
+            lade_messung();
+        }
+
+        function uebernehme_durchfluss()
+        {
+            document.getElementById('durchfluss').value = messen_durchfluss;
+            schliesse_fenster('messen-fenster');
+            verbindung_meldung("Durchfluss " + messen_durchfluss + " l/h eingetragen. Mit Speichern gilt er.");
+        }
+        // Solange das Fenster offen ist, den Stand nachladen
+        setInterval(() =>
+        {
+            if(document.getElementById('messen-fenster').open)
+            {
+                lade_messung();
+            }
+        }, 20000);
+        // ENDE Durchfluss messen //cld0039
+
+        // START Kommunikation testen: prueft, was gerade in den Feldern steht, auch ungespeichert //cld0037
+        function zeige_test(antwort)
+        {
+            if(antwort.fehler)
+            {
+                verbindung_meldung("⚠ " + antwort.fehler);
+                return;
+            }
+
+            const zeilen = [];
+            for(let name in antwort.test)
+            {
+                let zeichen = "⚠ ";
+                if(antwort.test[name].ok)
+                {
+                    zeichen = "✅ ";
+                }
+                else if(antwort.test[name].ok === null)
+                {
+                    zeichen = "ℹ ";
+                }
+                zeilen.push(zeichen + name + ": " + antwort.test[name].text);
+            }
+            verbindung_meldung(zeilen.join("\n"));
+        }
+
+        function teste_verbindung()
+        {
+            const knopf = document.getElementById('verbindung-testen');
+            const daten = lies_verbindung_felder();
+            daten.testen = true;
+            knopf.disabled = true;
+            verbindung_meldung("Wird getestet, das dauert ein paar Sekunden...");
+            fetch('verbindung.php', json_anfrage(daten)).then(res => res.json()).then(zeige_test)
+                .catch(e => verbindung_meldung("⚠ Test fehlgeschlagen."))
+                .finally(() => knopf.disabled = false);
+        }
+        // ENDE Kommunikation testen //cld0037
+
+        function speichere_verbindung()
+        {
+            const daten = lies_verbindung_felder(); //cld0037
+            verbindung_meldung("Wird geprüft...");
+            sende_an_speicher('verbindung.php', daten, "✅ Gespeichert. Gilt ab der nächsten Abfrage in spätestens einer Minute.", verbindung_meldung, uebernehme_verbindung);
+        }
+        // ENDE Anleitung, Adressen und Ports //cld0036
+
         // START Diagramm Heizkurve //cld0004
         // Die drei Aussentemperaturen sind laut Heliotherm-Anleitung (web control 321) fest vorgegeben
+        // werk = Einstellung ab Werk laut Anleitung von Heliotherm, nur zum Vergleichen //cld0031
         const kurve_punkte =
         [
-            { aussen: 18,  name: 'HKR RLT Soll_oHG (Heizkurve)', kurz: 'warm', min: 15, max: 40 },
-            { aussen: 0,   name: 'HKR RLT Soll_0 (Heizkurve)',   kurz: 'null', min: 20, max: 40 },
-            { aussen: -15, name: 'HKR RLT Soll_uHG (Heizkurve)', kurz: 'kalt', min: 25, max: 40 }
+            { aussen: 18,  name: 'HKR RLT Soll_oHG (Heizkurve)', kurz: 'warm', min: 15, max: 40, werk: 22 }, //cld0031
+            { aussen: 0,   name: 'HKR RLT Soll_0 (Heizkurve)',   kurz: 'null', min: 20, max: 40, werk: 27 }, //cld0031
+            { aussen: -15, name: 'HKR RLT Soll_uHG (Heizkurve)', kurz: 'kalt', min: 25, max: 40, werk: 30 } //cld0031
         ];
         const kurve_masse = { breite: 360, hoehe: 230, links: 30, rechts: 10, oben: 34, unten: 40 };
         const pumpen_werte = {};
@@ -1907,7 +2621,7 @@ $detail_gruppen =
         {
             if(gezogener_punkt === null || feste_skala === null)
             {
-                const alle_werte = entwurf.concat(standard || []);
+                const alle_werte = entwurf.concat(standard || [], kurve_punkte.map(punkt => punkt.werk)); //cld0031
                 feste_skala =
                 {
                     min: Math.floor((Math.min(...alle_werte) - 1) / 5) * 5,
@@ -2038,6 +2752,7 @@ $detail_gruppen =
             svg_teil('text', { class: 'kurve-text', x: m.breite / 2, y: m.hoehe - 6, 'text-anchor': 'middle' }, "Außentemperatur °C");
 
             svg_teil('polygon', { class: 'kurve-flaeche', points: kurve_x(18) + ',' + boden + ' ' + linie(entwurf) + ' ' + kurve_x(-15) + ',' + boden });
+            svg_teil('polyline', { class: 'kurve-werk', points: linie(kurve_punkte.map(punkt => punkt.werk)) }); //cld0031
             if(standard !== null)
             {
                 svg_teil('polyline', { class: 'kurve-standard', points: linie(standard) });
@@ -2098,6 +2813,7 @@ $detail_gruppen =
                 {
                     text += " (Standard " + zahl_text(kurve_sollwert(standard, ablese_temperatur)) + " °C)";
                 }
+                text += ", Werk " + zahl_text(kurve_sollwert(kurve_punkte.map(punkt => punkt.werk), ablese_temperatur)) + " °C"; //cld0031
             }
             document.getElementById('kurve-info').innerText = text;
 
@@ -2263,6 +2979,16 @@ $detail_gruppen =
             }
         }
 
+        // START Zahl gross, Grad klein daneben, auf allen Seiten gleich //cld0034
+        function zeige_grad(ziel, zahl)
+        {
+            const grad = document.createElement('i');
+            grad.className = 'einheit';
+            grad.innerText = " °C";
+            document.getElementById(ziel).replaceChildren(zahl, grad);
+        }
+        // ENDE Zahl gross, Grad klein daneben //cld0034
+
         function zeige_regler()
         {
             zeichne_heizkurve();
@@ -2273,20 +2999,26 @@ $detail_gruppen =
 
             entwurf.forEach((soll, i) =>
             {
-                document.getElementById('punkt-' + kurve_punkte[i].kurz).innerText = zahl_text(soll);
+                zeige_grad('punkt-' + kurve_punkte[i].kurz, zahl_text(soll)); //cld0034
             });
 
             const versatz = lese_versatz(entwurf);
-            let versatz_text = "eigene Form";
-            if(versatz !== null)
+            if(versatz === null)
             {
-                versatz_text = zahl_text(versatz) + " °C";
+                const hinweis = document.createElement('span'); //cld0034
+                hinweis.className = 'regler-text'; //cld0034
+                hinweis.innerText = "eigene Form"; //cld0034
+                document.getElementById('versatz-wert').replaceChildren(hinweis); //cld0034
+            }
+            else
+            {
+                let versatz_text = zahl_text(versatz);
                 if(versatz > 0)
                 {
                     versatz_text = "+" + versatz_text;
                 }
+                zeige_grad('versatz-wert', versatz_text); //cld0034
             }
-            document.getElementById('versatz-wert').innerText = versatz_text;
 
             const ist_standard = (standard !== null && gleiche_kurve(entwurf, standard));
             document.getElementById('kurve-senden').disabled = (!entwurf_geaendert || warten.kurve !== null);
@@ -2376,102 +3108,168 @@ $detail_gruppen =
         }
         // ENDE Senden und auf die Pumpe warten //cld0010
 
-        // START Startseite senden und Bestaetigung zeigen //cld0021
-        // Feld im Formular => Name des Werts, den die Pumpe zurueckmeldet
+        // START Startseite: Werte mit Pfeilen aendern, senden und Bestaetigung zeigen //cld0021 //cld0032
+        // name = Wert bei der Pumpe. Grenzen wie in commands.php. WW kennt nur ganze Grade
         const start_felder =
         {
-            modus: 'Betriebsart',
-            hkrsoll: 'HKR Soll_Raum',
-            wwmin: 'WW Minimaltemp.',
-            wwmax: 'WW Normaltemp.'
+            hkrsoll: { name: 'HKR Soll_Raum',    titel: "Raum Soll",      schritt: 0.5, min: 10, max: 25 },
+            wwmin:   { name: 'WW Minimaltemp.',  titel: "Warmwasser Min", schritt: 1,   min: 5,  max: 45 },
+            wwmax:   { name: 'WW Normaltemp.',   titel: "Warmwasser Max", schritt: 1,   min: 10, max: 75 },
+            modus:   { name: 'Betriebsart',      titel: "Betriebsmodus",  schritt: 1,   min: 0,  max: 7 }
         };
+        const start_warte_ms = 3000; // erst nach dem letzten Tippen senden, damit die Pumpe nur einmal schreiben muss
+        let start_entwurf = {};      // getippte Werte, die noch nicht gesendet sind
+        let start_unterwegs = {};    // Anfrage laeuft gerade
+        let start_uhr = null;
 
         function start_meldung(text)
         {
             zeige_rueckmeldung('start-meldung', text); //cld0026
         }
 
-        function zeige_start_senden()
+        function start_pumpe(feld)
         {
-            document.getElementById('start-senden').disabled = (warten.start !== null);
+            return parseFloat(pumpen_werte[start_felder[feld].name]);
         }
 
-        // Nur die ausgefuellten Felder, leer heisst keine Aenderung
-        function lese_start_felder()
+        // Schon gesendet, aber von der Pumpe noch nicht bestaetigt
+        function start_gesendet(feld)
         {
-            const formular = document.getElementById('cmdForm');
-            const eingaben = {};
-            for(let feld in start_felder)
+            if(start_unterwegs[feld] !== undefined)
             {
-                const wert = formular.elements[feld].value;
-                if(wert !== "")
-                {
-                    eingaben[feld] = wert;
-                }
+                return start_unterwegs[feld];
             }
-            return eingaben;
+            if(warten.start !== null && warten.start[feld] !== undefined)
+            {
+                return warten.start[feld];
+            }
+            return null;
         }
 
-        function leere_start_feld(feld)
+        function start_ziel(feld)
         {
-            document.getElementById('cmdForm').elements[feld].value = "";
+            if(start_entwurf[feld] !== undefined)
+            {
+                return start_entwurf[feld];
+            }
+            if(start_gesendet(feld) !== null)
+            {
+                return start_gesendet(feld);
+            }
+            return start_pumpe(feld);
+        }
+
+        function start_text(feld, wert)
+        {
             if(feld === 'modus')
             {
-                currentModusIdx = 0;
-                stepModus(0);
+                return modusNamen[wert] || String(wert);
+            }
+            if(feld === 'hkrsoll')
+            {
+                return zahl_text(wert);
+            }
+            return wert.toLocaleString('de-DE');
+        }
+
+        function start_liste(werte)
+        {
+            return Object.keys(werte).map(feld =>
+            {
+                let einheit = " °C";
+                if(feld === 'modus')
+                {
+                    einheit = "";
+                }
+                return start_felder[feld].titel + " " + start_text(feld, werte[feld]) + einheit;
+            }).join(", ");
+        }
+
+        function zeige_start()
+        {
+            for(let feld in start_felder)
+            {
+                const anzeige = document.getElementById('start-wert-' + feld);
+                const ziel = start_ziel(feld);
+                if(!isNaN(ziel))
+                {
+                    anzeige.innerText = start_text(feld, ziel);
+                }
+                anzeige.classList.toggle('wert-geaendert', start_entwurf[feld] !== undefined || start_gesendet(feld) !== null);
             }
         }
 
-        function sende_start(ereignis)
+        function aendere_start(feld, richtung)
         {
-            ereignis.preventDefault();
-            if(warten.start !== null)
+            const alt = start_ziel(feld);
+            if(isNaN(alt))
             {
                 return;
             }
 
-            const gesendet = lese_start_felder();
-            if(Object.keys(gesendet).length === 0)
+            // Auf den Schritt einrasten, auch wenn in der Pumpe z. B. 22,3 steht
+            const art = start_felder[feld];
+            let neu = Math.floor(alt / art.schritt + 1) * art.schritt;
+            if(richtung < 0)
             {
-                start_meldung("Noch nichts geändert.");
-                return;
+                neu = Math.ceil(alt / art.schritt - 1) * art.schritt;
+            }
+            if(feld === 'modus')
+            {
+                neu = (alt + richtung + 8) % 8; // nach dem letzten Modus kommt wieder der erste
+            }
+            neu = Math.max(art.min, Math.min(art.max, neu));
+
+            // Zurueck auf dem Wert der Pumpe: nichts zu senden. Ist schon etwas unterwegs, muss der neue Wert trotzdem hin
+            start_entwurf[feld] = neu;
+            if(start_gesendet(feld) === null && neu === start_pumpe(feld))
+            {
+                delete start_entwurf[feld];
             }
 
-            document.getElementById('start-senden').disabled = true;
-            sende_an_pumpe('start', gesendet, 'commands.php?' + new URLSearchParams(gesendet), {}, start_meldung, zeige_start_senden);
+            clearTimeout(start_uhr);
+            if(Object.keys(start_entwurf).length > 0)
+            {
+                start_meldung(start_liste(start_entwurf) + " wird gleich gesendet.");
+                start_uhr = setTimeout(sende_start, start_warte_ms);
+            }
+            else
+            {
+                start_meldung(start_liste({ [feld]: neu }) + " bleibt, es wird nichts gesendet.");
+            }
+            zeige_start();
+        }
+
+        function sende_start()
+        {
+            // Nur die neuen Werte senden, aber auf alle noch offenen warten
+            const adresse = 'commands.php?' + new URLSearchParams(start_entwurf);
+            const gesendet = Object.assign({}, warten.start, start_entwurf);
+            start_unterwegs = start_entwurf;
+            start_entwurf = {};
+            sende_an_pumpe('start', gesendet, adresse, {}, start_meldung, () =>
+            {
+                // Bei einem Fehler steht danach wieder der Wert der Pumpe da
+                start_unterwegs = {};
+                zeige_start();
+            });
         }
 
         function pruefe_start()
         {
-            if(warten.start === null)
+            const offen = warten.start;
+            if(offen !== null && Object.keys(offen).every(feld => Math.abs(start_pumpe(feld) - offen[feld]) < 0.05))
             {
-                return;
-            }
-
-            const gesendet = warten.start;
-            for(let feld in gesendet)
-            {
-                const wert = parseFloat(pumpen_werte[start_felder[feld]]);
-                if(isNaN(wert) || Math.abs(wert - parseFloat(gesendet[feld])) >= 0.05)
+                warten.start = null;
+                // Wird gerade schon weiter getippt, bleibt die neuere Meldung stehen
+                if(Object.keys(start_entwurf).length === 0)
                 {
-                    return;
+                    start_meldung("✅ Übernommen: " + start_liste(offen));
                 }
             }
-
-            warten.start = null;
-            // Was inzwischen neu eingestellt wurde, bleibt stehen
-            const eingaben = lese_start_felder();
-            for(let feld in gesendet)
-            {
-                if(eingaben[feld] === gesendet[feld])
-                {
-                    leere_start_feld(feld);
-                }
-            }
-            start_meldung("✅ Die Pumpe hat die Werte übernommen.");
-            zeige_start_senden();
+            zeige_start();
         }
-        // ENDE Startseite senden und Bestaetigung zeigen //cld0021
+        // ENDE Startseite: Werte mit Pfeilen aendern, senden und Bestaetigung zeigen //cld0021 //cld0032
 
         function sende_kurve()
         {
@@ -2701,12 +3499,12 @@ $detail_gruppen =
                 const wert = absenk_wert(feld);
                 if(!isNaN(wert))
                 {
-                    let text = String(wert).replace('-', '−') + " °C";
+                    let text = String(wert).replace('-', '−'); //cld0034
                     if(wert > 0)
                     {
                         text = "+" + text;
                     }
-                    document.getElementById(feld + '-wert').innerText = text;
+                    zeige_grad(feld + '-wert', text); //cld0034
                 }
             }
 
@@ -3385,11 +4183,11 @@ $detail_gruppen =
 
         function zeige_cop_text(gewaehlt)
         {
-            let text = "Diagramm antippen, um einen Wert abzulesen. Jeder Punkt ist der COP der letzten 30 Minuten, berechnet mit einem geschätzten Durchfluss."; //cld0025
+            let text = "Diagramm antippen, um einen Wert abzulesen. Jeder Punkt ist der COP der letzten 30 Minuten, " + cop_berechnung; //cld0025 //cld0038
             const ein_tag = (cop_daten.zeitraum.art === 'tag'); //cld0029
             if(!ein_tag) //cld0029
             {
-                text = "Balken antippen, um einen Tag abzulesen. Jeder Balken ist der COP eines Tages, berechnet mit einem geschätzten Durchfluss.";
+                text = "Balken antippen, um einen Tag abzulesen. Jeder Balken ist der COP eines Tages, " + cop_berechnung; //cld0038
             }
             if(cop_daten.punkte.length === 0)
             {
@@ -3440,25 +4238,50 @@ $detail_gruppen =
             }
         }
 
+        // Ohne Shelly oder ohne einen einzigen Messwert gibt es die Seite COP nicht //cld0040
+        function zeige_cop_seite(vorhanden)
+        {
+            const seite = document.getElementById('cop-seite');
+            if(seite.hidden === !vorhanden)
+            {
+                return;
+            }
+
+            // Wer schon weiter hinten ist, soll dort bleiben
+            const seiten = document.getElementById('seiten');
+            const aktuelle = sichtbare_seiten()[Math.round(seiten.scrollLeft / seiten.clientWidth)];
+            seite.hidden = !vorhanden;
+            document.getElementById('cop-knopf').hidden = !vorhanden;
+            const ziel = sichtbare_seiten().indexOf(aktuelle);
+            if(aktuelle > 3 && ziel >= 0)
+            {
+                seiten.scrollTo({ left: ziel * seiten.clientWidth, behavior: 'instant' });
+            }
+            markiere_seite();
+        }
+
         // START COP auf der Startseite //cld0015
         // Hat die Heizung heute noch nicht genug gearbeitet, gilt der Wert des Monats
         function zeige_start_cop(daten)
         {
+            zeige_cop_seite(cop_eingerichtet && daten.erster_tag !== null); //cld0040
             let name = "COP heute ca."; //cld0025
             let cop = daten.summe.cop;
-            if(cop === null && daten.monat.cop !== null)
+            if(!cop && daten.monat.cop !== null) //cld0040
             {
                 name = "COP Monat ca."; //cld0025
                 cop = daten.monat.cop;
             }
 
-            let text = "--";
-            if(cop !== null)
+            // Nicht berechnet oder 0, weil keine Waerme gemeldet wird: gar nicht zeigen //cld0040
+            const berechnet = (cop_eingerichtet && cop > 0); //cld0040
+            document.getElementById('start-cop-feld').hidden = !berechnet; //cld0040
+            document.getElementById('haupt-werte').classList.toggle('ohne-cop', !berechnet); //cld0040
+            if(berechnet) //cld0040
             {
-                text = zahl_text(cop);
+                document.getElementById('start-cop-name').innerText = name;
+                document.getElementById('start-cop').innerText = zahl_text(cop);
             }
-            document.getElementById('start-cop-name').innerText = name;
-            document.getElementById('start-cop').innerText = text;
         }
 
         // Ist auf der COP-Seite ein alter Tag offen, braucht die Startseite trotzdem den heutigen
@@ -3873,7 +4696,6 @@ $detail_gruppen =
                 {
                     let val = data[key]; if (val === undefined || val === null) continue;
                     let txtEl = document.getElementById('val-' + key); if (txtEl) txtEl.innerText = wert_text(key, val); //cld0014
-                    if (key === "Betriebsart") document.getElementById('text-Betriebsart').innerText = modusNamen[val] || val;
                     // START Stoerung: eigene Anzeige, weil AKTIV in Gruen hier falsch waere //cld0001
                     if(key === "Stoerung")
                     {
@@ -3960,17 +4782,18 @@ $detail_gruppen =
             timeLeft--;
         }
 
-        function runBurnInProtection() 
+        function runBurnInProtection(sekunden = burninruntime) //cld0030
         {
             schliesse_verlauf(); // liegt sonst ueber dem Farbwechsel //cld0024
             const cleaner = document.getElementById('burn-in-cleaner');
-            if (cleaner)
+            // Ein Test darf den echten Lauf nicht vorzeitig beenden //cld0030
+            if (cleaner && !cleaner.classList.contains('cleaning-active')) //cld0030
             {
                 cleaner.classList.add('cleaning-active');
                 setTimeout(() => 
                 {
                     cleaner.classList.remove('cleaning-active');
-                }, (burninruntime*1000)); 
+                }, (sekunden*1000)); //cld0030
             }
         }
 
@@ -4030,7 +4853,6 @@ $detail_gruppen =
         document.getElementById('verlauf-fenster').addEventListener('close', () => verlauf_daten = null);
         // ENDE Verlauf als Graph //cld0024
 
-        document.getElementById('cmdForm').addEventListener('submit', sende_start); //cld0021
     </script>
 </body>
 </html>
