@@ -6,7 +6,7 @@ seriellen Schnittstelle (RS232) auf das Netzwerk.
 
 [![Startseite](bilder/start.png)](bilder/funktionsvideo.mp4)
 
-**▶ [Funktionsvideo ansehen](bilder/funktionsvideo.mp4)** (80 Sekunden, ohne Ton, mit Beispielwerten)
+**▶ [Funktionsvideo ansehen](bilder/funktionsvideo.mp4)** (knapp 2 Minuten, ohne Ton, mit Beispielwerten)
 
 ## Was es kann
 
