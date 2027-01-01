@@ -1,0 +1,32 @@
+# Legt fuer alle Vorversionen (Tag v0.x) ein Release an, falls es noch fehlt.
+# Noetig, weil GitHub bei mehr als drei Tags auf einmal keinen Ablauf startet.
+name: Vorversionen
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/vorversionen.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fehlende Releases anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(git tag -l 'v0.*' | sort -V); do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "$tag gibt es schon"
+              continue
+            fi
+            {
+              echo "Vorversion, nur zum Nachlesen. Zum Verwenden bitte die neueste Version nehmen."
+              awk -v v="${tag#v}" '/^## /{an=($2==v);next} an' CHANGELOG.md
+            } > text.md
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title "$tag" --notes-file text.md
+          done
