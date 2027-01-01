@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Kleine Kurven auf der Startseite durchsichtiger, Linien in allen Diagrammen feiner (cld0051)
     01012027    claude: Startseite: kleine Kurve der letzten 24 Stunden statt Pfeil bei allen Werten mit Diagramm (cld0050)
     01012027    claude: Hinweis auf die Einstellungen, solange keine Waermepumpe eingetragen ist. Inhaber in der Fusszeile geaendert (cld0049)
     01012027    claude: Einstellungen: Leistungsmessung intern oder mit Shelly, dazu steht, was gerade gemessen wird (cld0048)
@@ -1062,7 +1063,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             fill: none;
             stroke: #38bdf8;
-            stroke-width: 2.5;
+            stroke-width: 1.4; /* cld0051 */
             stroke-linejoin: round;
             stroke-linecap: round; 
         }
@@ -1106,15 +1107,15 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             fill: none;
             stroke: var(--primary);
-            stroke-opacity: 0.75;
-            stroke-width: 1.6;
+            stroke-opacity: 0.45; /* cld0051 */
+            stroke-width: 1.1; /* cld0051 */
             stroke-linejoin: round;
             vector-effect: non-scaling-stroke; 
         }
         .kurve-flaeche 
         { 
             fill: var(--primary);
-            fill-opacity: 0.16; 
+            fill-opacity: 0.08; /* cld0051 */
         }
         .haupt-wert.antippbar 
         { 

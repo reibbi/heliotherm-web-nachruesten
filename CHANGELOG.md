@@ -2,6 +2,11 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.1.1 – 2027-01-01
+
+### Geändert
+- Die kleinen Kurven auf der Startseite sind durchsichtiger, die Linien in allen Diagrammen feiner.
+
 ## 1.1 – 2027-01-01
 
 ### Geändert
