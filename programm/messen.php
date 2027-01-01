@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Liefert, woher der Strom kommt und was die Waermepumpe selbst zaehlt (cld0004)
     01012027    claude: Messen nur, wenn auch Vorlauf, Ruecklauf und Verdichter gemeldet werden (cld0003)
     01012027    claude: Kein Messen bei ausgeschalteter Abfrage, Stand des Schalters wird mitgeliefert (cld0002)
     01012027    claude: Neu, startet und zeigt die Messung fuer den Durchfluss (cld0001)
@@ -47,12 +48,17 @@ function pruefe_bedingungen()
     // Ohne diese Werte laesst sich nichts berechnen //cld0003
     $werte = lies_json_datei($live_datei);
     $werte_ok = isset($werte['Temp. Vorlauf'], $werte['Temp. Ruecklauf'], $werte['Verdichter_Status'], $werte['Warmwasservorrang']);
+    $strom_text = "Leistung vom Shelly kommt an";
+    if($verbindung['strom_quelle'] === "pumpe") //cld0004
+    {
+        $strom_text = "Leistung von der Wärmepumpe kommt an";
+    }
     return
     [
         ['ok' => !ist_abfrage_aus(), 'text' => "Abfrage ist eingeschaltet"], //cld0002
         ['ok' => $pumpe_ok, 'text' => "Wärmepumpe antwortet"],
         ['ok' => $werte_ok, 'text' => "Vorlauf, Rücklauf und Verdichter werden gemeldet"], //cld0003
-        ['ok' => $strom_ok, 'text' => "Leistung vom Shelly kommt an"],
+        ['ok' => $strom_ok, 'text' => $strom_text], //cld0004
         ['ok' => $verbindung['warmwasser_pumpe'] !== "", 'text' => "Angabe zum Warmwasser ist gespeichert"]
     ];
 }
@@ -139,11 +145,28 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
     // ENDE Senden
 }
 
+// START Anzeige in den Einstellungen: was wird gerade gemessen? //cld0004
+$verbindung = lies_verbindung(__DIR__ . "/verbindung.json");
+$details = lies_json_datei(__DIR__ . "/details.json");
+$jetzt = lies_json_datei(__DIR__ . "/verlauf/jetzt.json");
+$zaehler =
+[
+    'quelle'       => $verbindung['strom_quelle'],
+    'watt'         => null,
+    'pumpe_strom'  => strom_der_pumpe($details['werte'] ?? []),
+    'pumpe_waerme' => $werte['WMZ_Heizung (kWh)'] ?? null
+];
+if(isset($jetzt['zeit'], $jetzt['watt']) && time() - $jetzt['zeit'] < $hoechstes_alter)
+{
+    $zaehler['watt'] = $jetzt['watt'];
+}
+// ENDE Anzeige in den Einstellungen //cld0004
+
 $messung = lies_json_datei($messung_datei);
 if(!$messung)
 {
     $messung = null;
 }
 antworte(200, ['bedingungen' => $bedingungen, 'bereit' => $bereit, 'messung' => $messung,
-    'raum_alt' => $raum_alt, 'raum_neu' => $raum_neu, 'grund' => $grund, 'abfrage_aus' => ist_abfrage_aus()]); //cld0002
+    'raum_alt' => $raum_alt, 'raum_neu' => $raum_neu, 'grund' => $grund, 'abfrage_aus' => ist_abfrage_aus(), 'zaehler' => $zaehler]); //cld0002 //cld0004
 // ENDE Messung //cld0001

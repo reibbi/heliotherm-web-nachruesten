@@ -1,0 +1,10 @@
+services:
+  heliotherm:
+    image: ghcr.io/reibbi/heliotherm-web-nachruesten:latest
+    container_name: heliotherm
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8380}:80"
+    volumes:
+      # Einstellungen und Messwerte, diesen Ordner sichern
+      - ./daten:/daten

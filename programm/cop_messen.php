@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Strom auch vom Zaehler in der Waermepumpe, falls sie einen hat (cld0007)
     01012027    claude: Auch neuere und einphasige Shellys, nach einem Tausch zaehlt der Sprung im Zaehler nicht mit (cld0006)
     01012027    claude: Messung fuer den Durchfluss, nur wenn sie auf der Website gestartet wurde. Der Raum Soll
                 wird dafuer auf Wunsch erhoeht und danach immer zurueckgestellt (cld0005)
@@ -15,6 +16,17 @@
 */
 
 // START COP messen //cld0001
+// Interner Zaehler der Waermepumpe, gleiche Rueckgabe wie lese_shelly. Ohne eingebauten Zaehler meldet sie ueberall 0,
+// das waere eine falsche Messung, deshalb dann null //cld0007
+function strom_der_pumpe($werte)
+{
+    if(!isset($werte['Stromz_Gesamt (kWh)'], $werte['Stromz_Leistung (W)']) || (float)$werte['Stromz_Gesamt (kWh)'] <= 0)
+    {
+        return null;
+    }
+    return ['watt' => (float)$werte['Stromz_Leistung (W)'], 'kwh' => (float)$werte['Stromz_Gesamt (kWh)']];
+}
+
 // START Shelly lesen: je Modell stehen die Messwerte an einer anderen Stelle //cld0006
 // 3em    = Shelly 3EM der ersten Generation, alle drei Phasen
 // pro3em = Shelly Pro 3EM und 3EM Gen3, alle drei Phasen

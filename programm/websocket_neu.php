@@ -4,6 +4,8 @@
  * Features: Retry-Logik, Multi-Command-Handling, 100ms Delay, Lock-Sperre
  * Formatierung: Allman-Stil
  History:
+ 01012027    claude: Ohne Adresse der Waermepumpe gleich beenden, ohne Adresse fuer UDP nichts versenden (cld0022)
+ 01012027    claude: Leistung und Stromzaehler der Waermepumpe mitlesen, auf Wunsch statt Shelly fuer den COP (cld0021)
  01012027    claude: Modell vom Shelly kommt aus den Einstellungen (cld0020)
  01012027    claude: Ist die Abfrage in den Einstellungen ausgeschaltet, endet das Programm sofort, nur der Testlauf geht (cld0019)
  01012027    claude: Messung fuer den Durchfluss, wenn sie auf der Website gestartet wurde (cld0018)
@@ -162,6 +164,12 @@ if($verbindung['abfrage'] === "aus" && !$testlauf)
     exit(0);
 }
 
+// Frisch installiert und noch nicht eingestellt //cld0022
+if($websocketip === "")
+{
+    exit(0);
+}
+
 // --- 0. Instanz-Check (Locking) ---
 // START Sperre: die Datei bleibt liegen, sonst koennten zwei Laeufe gleichzeitig starten //cld0004
 $f_lock = fopen($base_dir . "/script.lock", "c");
@@ -290,6 +298,11 @@ function zerlege_antwort($antwort)
 function sende_loxone($json)
 {
     global $loxurl, $loxurlport;
+
+    if($loxurl === "") //cld0022
+    {
+        return;
+    }
 
     $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
     if(!$sock)
@@ -938,7 +951,9 @@ $mp_details =
     51 => 'Expansionsventil',
     58 => 'Heissgassollwert',
     59 => 'Druckdifferenz HD_ND',
-    62 => 'VL_RL_Temp.diff.'
+    62 => 'VL_RL_Temp.diff.',
+    75 => 'Stromz_Gesamt (kWh)', //cld0021
+    83 => 'Stromz_Leistung (W)' //cld0021
 ];
 
 // Einstellungen und Zaehler aendern sich selten: pro Minute nur ein Paket, damit die Abfrage kurz bleibt
@@ -1246,7 +1261,21 @@ if($success && !$kurzlauf) //cld0003
         // START COP: erst nach dem Senden, damit ein langsamer Shelly nichts aufhaelt //cld0012
         require_once $base_dir . "/cop_messen.php";
         $shelly = null; //cld0013
-        if($shelly_adresse !== "")
+        $werte_strom = $werte; //cld0021
+        $strom_intern = ($verbindung['strom_quelle'] === "pumpe"); //cld0021
+        // START Strom vom Zaehler in der Waermepumpe //cld0021
+        if($strom_intern)
+        {
+            $shelly = strom_der_pumpe($details['werte']);
+            // Eine eigene Warmwasser-Waermepumpe haengt nicht an diesem Zaehler, also auch nichts fuer sie abziehen
+            if($verbindung['warmwasser_pumpe'] === "eigen")
+            {
+                $werte_strom['Warmwasservorrang'] = 0;
+            }
+            verbuche_cop($base_dir . "/messwerte", time(), $shelly, $werte_strom, $warmwasser_watt, $durchfluss);
+        }
+        // ENDE Strom vom Zaehler in der Waermepumpe //cld0021
+        elseif($shelly_adresse !== "") //cld0021
         {
             $shelly = lese_shelly($shelly_adresse, $verbindung['shelly_modell']); //cld0013 //cld0020
             verbuche_cop($base_dir . "/messwerte", time(), $shelly, $werte, $warmwasser_watt, $durchfluss); //cld0013 //cld0014
@@ -1258,7 +1287,7 @@ if($success && !$kurzlauf) //cld0003
         {
             $verdichter_watt = $shelly['watt'];
             $cop_stand = json_decode((string)@file_get_contents($base_dir . "/messwerte/stand.json"), true);
-            if((float)($werte['Warmwasservorrang'] ?? 0) > 0 && isset($cop_stand['warmwasser_watt']))
+            if((float)($werte_strom['Warmwasservorrang'] ?? 0) > 0 && isset($cop_stand['warmwasser_watt'])) //cld0021
             {
                 $verdichter_watt -= $cop_stand['warmwasser_watt'];
             }

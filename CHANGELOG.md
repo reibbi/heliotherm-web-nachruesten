@@ -1,5 +1,20 @@
 # Änderungen
 
+Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
+
+## 1.0 – 2027-01-01
+
+Erste öffentliche Version.
+
+### Neu
+- Docker-Image für PC, NAS und Raspberry Pi (64 Bit)
+- Frisch installiert führt ein Hinweis zu den Einstellungen
+- Leistungsmessung wählbar: interner Zähler der Wärmepumpe oder Shelly
+- Anleitung mit fertigen Aufrufen zum Steuern aus anderen Systemen
+
+### Geändert
+- Der UDP Datenversand ist nicht mehr auf Loxone beschränkt und lässt sich weglassen
+
 ## 0.8 – 2027-01-01
 
 ### Neu

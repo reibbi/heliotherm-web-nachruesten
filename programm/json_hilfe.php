@@ -1,6 +1,9 @@
 <?php
 /*
     History:
+    01012027    claude: UDP Datenversand darf leer sein, dann wird nichts versendet (cld0011)
+    01012027    claude: Einstellung, ob der Strom von der Waermepumpe oder vom Shelly kommt (cld0010)
+    01012027    claude: Bezeichnung UDP Datenversand statt Loxone, es kann auch ein anderes System empfangen (cld0009)
     01012027    claude: Modell vom Shelly einstellbar (cld0008)
     01012027    claude: Einstellung, ob die Waermepumpe abgefragt wird, dazu ist_abfrage_aus (cld0007)
     01012027    claude: Einstellung, ob das Warmwasser eine eigene Waermepumpe hat (cld0006)
@@ -125,18 +128,16 @@ function verbindung_standard()
 {
     return
     [
-        'pumpe_adresse'  => "waermepumpe.local",
+        'pumpe_adresse'  => "", // leer = noch nicht eingerichtet
         'pumpe_port'     => "4001",
-        'loxone_adresse' => "loxone.local",
-        'loxone_port'    => "1245",
-        'shelly_adresse' => "shelly.local", // leer = kein COP
-        // Mit dem Knopf der Heizkreispumpe (Wilo Stratos PARA 1-7) bestimmt am 31.12.2026: Stufe 7, 6 und 5 gleich, bei Stufe 4
-        // steigt der Unterschied Vorlauf/Ruecklauf von 4,4 auf 4,8. Die Anlage hat also knapp 5 m Widerstand, laut Kennlinie
-        // rund 2500 l/h. Gilt nur, solange der Knopf auf 7 steht
-        'durchfluss'     => "2500", // Liter pro Stunde, 0 = Waermezaehler der Pumpe verwenden //cld0005
-        'warmwasser_pumpe' => "eigen", // eigen, gemeinsam oder leer = nicht bekannt //cld0006
-        'abfrage'        => "an", // an oder aus, umgeschaltet mit dem Schalter in den Einstellungen //cld0007
-        'shelly_modell'  => "3em" // 3em, pro3em oder em, siehe lese_shelly in cop_messen.php //cld0008
+        'loxone_adresse' => "", // leer = kein UDP Datenversand
+        'loxone_port'    => "7000",
+        'shelly_adresse' => "", // leer = kein COP
+        'durchfluss'     => "0", // Liter pro Stunde, 0 = Waermezaehler der Pumpe verwenden
+        'warmwasser_pumpe' => "", // eigen, gemeinsam oder leer = nicht bekannt
+        'abfrage'        => "an", // an oder aus
+        'shelly_modell'  => "3em", // 3em, pro3em oder em, siehe lese_shelly in cop_messen.php
+        'strom_quelle'   => "shelly" // shelly oder pumpe
     ];
 }
 
@@ -146,13 +147,14 @@ function verbindung_name($feld)
     [
         'pumpe_adresse'  => "Adresse der Wärmepumpe",
         'pumpe_port'     => "Port der Wärmepumpe",
-        'loxone_adresse' => "Adresse von Loxone",
-        'loxone_port'    => "Port von Loxone",
+        'loxone_adresse' => "Adresse für den UDP Datenversand", //cld0009
+        'loxone_port'    => "Port für den UDP Datenversand", //cld0009
         'shelly_adresse' => "Adresse vom Shelly",
         'durchfluss'     => "Durchfluss (100 bis 20000 l/h)", //cld0005
         'warmwasser_pumpe' => "Angabe zum Warmwasser", //cld0006
         'abfrage'        => "Schalter für die Abfrage", //cld0007
-        'shelly_modell'  => "Modell vom Shelly" //cld0008
+        'shelly_modell'  => "Modell vom Shelly", //cld0008
+        'strom_quelle'   => "Leistungsmessung" //cld0010
     ];
     return $namen[$feld];
 }
@@ -171,6 +173,10 @@ function verbindung_gueltig($feld, $wert)
     {
         return in_array($wert, ["an", "aus"], true);
     }
+    if($feld === 'strom_quelle') //cld0010
+    {
+        return in_array($wert, ["shelly", "pumpe"], true);
+    }
     if($feld === 'shelly_modell') //cld0008
     {
         return in_array($wert, ["3em", "pro3em", "em"], true);
@@ -179,7 +185,7 @@ function verbindung_gueltig($feld, $wert)
     {
         return $wert === "0" || (preg_match('/^[1-9]\d{2,4}$/D', $wert) === 1 && (int)$wert <= 20000);
     }
-    if($feld === 'shelly_adresse' && $wert === "")
+    if(($feld === 'shelly_adresse' || $feld === 'loxone_adresse') && $wert === "") //cld0011
     {
         return true;
     }

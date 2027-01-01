@@ -1,6 +1,9 @@
 <?php
 /*
     History:
+    01012027    claude: UDP Datenversand darf leer sein (cld0007)
+    01012027    claude: Testen prueft die gewaehlte Leistungsmessung, intern oder Shelly (cld0006)
+    01012027    claude: Bezeichnung UDP Datenversand statt Loxone (cld0005)
     01012027    claude: Shelly wird mit dem gewaehlten Modell getestet (cld0004)
     01012027    claude: Abfrage der Waermepumpe ein- und ausschalten (cld0003)
     01012027    claude: Kommunikation mit Waermepumpe, Loxone und Shelly testen (cld0002)
@@ -8,7 +11,7 @@
 
     GET  liefert die aktuellen Adressen und dazu den Standard.
     POST (JSON) mit pumpe_adresse, pumpe_port, loxone_adresse, loxone_port, shelly_adresse, durchfluss,
-    warmwasser_pumpe, shelly_modell   speichert sie.
+    warmwasser_pumpe, shelly_modell, strom_quelle   speichert sie.
     POST mit testen dazu   prueft die Verbindungen und speichert nichts.
     POST nur mit abfrage: "an" oder "aus"   schaltet die Abfrage um, alles andere bleibt wie gespeichert.
     websocket_neu.php liest sie bei jedem Lauf neu, sie gelten also ab der naechsten Abfrage.
@@ -62,14 +65,19 @@ function teste_waermepumpe($adresse, $port)
 // Eine Firewall kann den Ping sperren und UDP trotzdem durchlassen: dann ok = null, also weder gut noch schlecht
 function teste_loxone($adresse)
 {
+    if($adresse === "") //cld0007
+    {
+        return ['ok' => true, 'text' => "nicht eingetragen, es wird nichts versendet"];
+    }
+
     $zeilen = [];
     $fehler = 1;
     exec("ping -c 1 -W 2 " . escapeshellarg($adresse) . " 2>/dev/null", $zeilen, $fehler);
     if($fehler !== 0)
     {
-        return ['ok' => null, 'text' => "antwortet nicht auf Ping, das kann an einer Firewall liegen. Ob Daten ankommen, sieht man in Loxone"];
+        return ['ok' => null, 'text' => "antwortet nicht auf Ping, das kann an einer Firewall liegen. Ob Daten ankommen, sieht man nur beim Empfänger"]; //cld0005
     }
-    return ['ok' => true, 'text' => "erreichbar. Ob Daten ankommen, sieht man in Loxone"];
+    return ['ok' => true, 'text' => "erreichbar. Ob Daten ankommen, sieht man nur beim Empfänger"]; //cld0005
 }
 
 function teste_shelly($adresse, $modell) //cld0004
@@ -86,6 +94,23 @@ function teste_shelly($adresse, $modell) //cld0004
         return ['ok' => false, 'text' => "liefert keine Messwerte. Adresse und Modell prüfen, am Shelly darf kein Passwort eingestellt sein"]; //cld0004
     }
     return ['ok' => true, 'text' => "antwortet, Leistung " . round($shelly['watt']) . " W"];
+}
+
+// Die Werte hat die letzte Abfrage schon gelesen //cld0006
+function teste_strom_der_pumpe()
+{
+    require_once __DIR__ . "/cop_messen.php";
+    $details = null;
+    if(file_exists(__DIR__ . "/details.json"))
+    {
+        $details = json_decode(file_get_contents(__DIR__ . "/details.json"), true);
+    }
+    $strom = strom_der_pumpe($details['werte'] ?? []);
+    if($strom === null)
+    {
+        return ['ok' => false, 'text' => "intern gewählt, aber die Wärmepumpe meldet keinen Strom. Sie hat wahrscheinlich keinen Stromzähler"];
+    }
+    return ['ok' => true, 'text' => "intern, Leistung " . round($strom['watt']) . " W"];
 }
 // ENDE Kommunikation testen //cld0002
 
@@ -122,11 +147,21 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
 
     if(isset($eingabe['testen'])) //cld0002
     {
+        $name_strom = "Shelly"; //cld0006
+        if($neu['strom_quelle'] === "pumpe") //cld0006
+        {
+            $name_strom = "Leistungsmessung";
+            $test_strom = teste_strom_der_pumpe();
+        }
+        else
+        {
+            $test_strom = teste_shelly($neu['shelly_adresse'], $neu['shelly_modell']); //cld0004
+        }
         antworte(200, ['test' =>
         [
             'Wärmepumpe' => teste_waermepumpe($neu['pumpe_adresse'], $neu['pumpe_port']),
-            'Loxone'     => teste_loxone($neu['loxone_adresse']),
-            'Shelly'     => teste_shelly($neu['shelly_adresse'], $neu['shelly_modell']) //cld0004
+            'UDP Datenversand' => teste_loxone($neu['loxone_adresse']), //cld0005
+            $name_strom => $test_strom //cld0006
         ]]);
     }
     speichere($verbindung_datei, $neu);
