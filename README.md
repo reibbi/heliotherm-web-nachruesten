@@ -4,7 +4,9 @@
 die Wärmepumpe zu tauschen? Dieses Projekt bringt sie auf Handy, Tablet und PC. Nötig ist nur ein Wandler von der
 seriellen Schnittstelle (RS232) auf das Netzwerk.
 
-![Startseite](bilder/start.png)
+[![Startseite](bilder/start.png)](bilder/funktionsvideo.mp4)
+
+**▶ [Funktionsvideo ansehen](bilder/funktionsvideo.mp4)** (80 Sekunden, ohne Ton, mit Beispielwerten)
 
 ## Was es kann
 
