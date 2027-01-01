@@ -2,6 +2,11 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.4.1 – 2027-01-01
+
+### Behoben
+- Die Zeichen auf den runden Tasten waren je nach Gerät nicht ganz in der Mitte.
+
 ## 1.4 – 2027-01-01
 
 ### Neu

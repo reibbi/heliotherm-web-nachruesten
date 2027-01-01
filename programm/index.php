@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Zeichen auf den runden Tasten gezeichnet statt geschrieben, je nach Schrift waren sie nicht mittig (cld0066)
     01012027    claude: Zahnrad neben den Seiten oeffnet die Einstellungen, Werte und Info heisst nur noch Werte (cld0065)
     01012027    claude: Stil mit eigenen Farben, fuenf Farben waehlen, der Rest wird daraus gerechnet (cld0064)
     01012027    claude: Sprache in den Einstellungen umschaltbar, Deutsch oder Englisch (cld0063)
@@ -863,6 +864,40 @@ if($sprache === 'en')
             line-height: 1; 
         }
         /* ENDE Runde Tasten */ /* cld0061 */
+        /* START Zeichen auf den runden Tasten, als Form gezeichnet und damit in jeder Schrift mittig */ /* cld0066 */
+        .zeichen 
+        { 
+            display: block;
+            width: 16px;
+            height: 16px;
+            margin: auto;
+            background: currentColor; 
+        }
+        .zeichen-minus 
+        { 
+            clip-path: polygon(0 42%, 100% 42%, 100% 58%, 0 58%); 
+        }
+        .zeichen-plus 
+        { 
+            clip-path: polygon(42% 0, 58% 0, 58% 42%, 100% 42%, 100% 58%, 58% 58%, 58% 100%, 42% 100%, 42% 58%, 0 58%, 0 42%, 42% 42%); 
+        }
+        .zeichen-links 
+        { 
+            clip-path: polygon(2% 50%, 86% 6%, 86% 94%); 
+        }
+        .zeichen-rechts 
+        { 
+            clip-path: polygon(98% 50%, 14% 6%, 14% 94%); 
+        }
+        .zeichen-zurueck 
+        { 
+            clip-path: polygon(58% 4%, 70% 15%, 38% 50%, 70% 85%, 58% 96%, 16% 50%); 
+        }
+        .zeichen-vor 
+        { 
+            clip-path: polygon(42% 4%, 30% 15%, 62% 50%, 30% 85%, 42% 96%, 84% 50%); 
+        }
+        /* ENDE Zeichen auf den runden Tasten */ /* cld0066 */
         .btn-senden 
         { 
             min-height: 48px;
@@ -1988,8 +2023,8 @@ if($sprache === 'en')
             border-radius: 50%;
             background: var(--feld);
             color: var(--primary);
-            font-size: 1.2em;
-            line-height: 34px; 
+            padding: 9px 0;
+            box-sizing: border-box; 
         }
         .stil-muster .status-pill 
         { 
@@ -2739,7 +2774,7 @@ if($sprache === 'en')
                     <polygon class="kurve-flaeche" points="0,40 0,28 20,32 40,18 60,8 80,20 100,14 100,40"/>
                     <polyline class="kurve-linie" points="0,28 20,32 40,18 60,8 80,20 100,14"/>
                 </svg>
-                <span class="stil-muster" aria-hidden="true"><span>−</span><i class="status-pill active">AKTIV</i><span>+</span></span>
+                <span class="stil-muster" aria-hidden="true"><span><i class="zeichen zeichen-minus"></i></span><i class="status-pill active">AKTIV</i><span><i class="zeichen zeichen-plus"></i></span></span> <!-- cld0066 -->
             </button>
             <?php endforeach; ?>
         </div>
@@ -2868,9 +2903,9 @@ if($sprache === 'en')
                 <button type="button" data-zeitraum="monat" onclick="waehle_zeitraum('verlauf', 'monat')">Monat</button>
             </div>
             <div class="stepper">
-                <button type="button" id="verlauf-zurueck" class="btn-step" onclick="blaettere_verlauf(-1)" aria-label="Zurück" disabled>‹</button>
+                <button type="button" id="verlauf-zurueck" class="btn-step" onclick="blaettere_verlauf(-1)" aria-label="Zurück" disabled><i class="zeichen zeichen-zurueck"></i></button> <!-- cld0066 -->
                 <div id="verlauf-tag" class="cop-tag">--</div>
-                <button type="button" id="verlauf-vor" class="btn-step" onclick="blaettere_verlauf(1)" aria-label="Vor" disabled>›</button>
+                <button type="button" id="verlauf-vor" class="btn-step" onclick="blaettere_verlauf(1)" aria-label="Vor" disabled><i class="zeichen zeichen-vor"></i></button> <!-- cld0066 -->
             </div>
         </div>
         <svg id="verlauf-bild" viewBox="0 0 360 210" role="img" aria-labelledby="verlauf-titel"></svg>
@@ -2927,9 +2962,9 @@ if($sprache === 'en')
                 <!-- START Raum Soll mit Pfeilen --> <!-- cld0032 -->
                 <div class="haupt-wert wert-aendern"><span>Raum Soll</span>
                     <div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', -1)" aria-label="Raum Soll kleiner">−</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', -1)" aria-label="Raum Soll kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                         <div><button type="button" class="wert-knopf" onclick="oeffne_eingabe('hkrsoll')" aria-haspopup="dialog"><b id="start-wert-hkrsoll">--</b><i class="einheit"> °C</i></button></div> <!-- cld0059 -->
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', 1)" aria-label="Raum Soll größer">+</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', 1)" aria-label="Raum Soll größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                     </div>
                 </div>
                 <!-- ENDE Raum Soll mit Pfeilen --> <!-- cld0032 -->
@@ -2941,25 +2976,25 @@ if($sprache === 'en')
             <div class="start-zeilen">
                 <div class="zeile wert-aendern modus-zeile"><span>Betriebsmodus</span>
                     <div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', -1)" aria-label="Vorheriger Betriebsmodus">◀</button>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', -1)" aria-label="Vorheriger Betriebsmodus"><i class="zeichen zeichen-links"></i></button> <!-- cld0066 -->
                         <div><button type="button" class="modus-knopf" onclick="oeffne_modus()" aria-haspopup="dialog"><b id="start-wert-modus">--</b></button></div> <!-- cld0054 -->
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', 1)" aria-label="Nächster Betriebsmodus">▶</button>
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('modus', 1)" aria-label="Nächster Betriebsmodus"><i class="zeichen zeichen-rechts"></i></button> <!-- cld0066 -->
                     </div>
                 </div>
                 <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><svg class="kurve" id="kurve-leistung" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg><b id="start-leistung">--</b></div> <!-- cld0024 -->
                 <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
                 <div class="zeile wert-aendern"><span>Warmwasser Min</span>
                     <div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', -1)" aria-label="Warmwasser Min kleiner">−</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', -1)" aria-label="Warmwasser Min kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                         <div><b id="start-wert-wwmin">--</b><i class="einheit"> °C</i></div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', 1)" aria-label="Warmwasser Min größer">+</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmin', 1)" aria-label="Warmwasser Min größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                     </div>
                 </div>
                 <div class="zeile wert-aendern"><span>Warmwasser Max</span> <!-- cld0035 -->
                     <div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', -1)" aria-label="Warmwasser Max kleiner">−</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', -1)" aria-label="Warmwasser Max kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                         <div><b id="start-wert-wwmax">--</b><i class="einheit"> °C</i></div>
-                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', 1)" aria-label="Warmwasser Max größer">+</button> <!-- cld0034 -->
+                        <button type="button" class="wert-pfeil" onclick="aendere_start('wwmax', 1)" aria-label="Warmwasser Max größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0034 --> <!-- cld0066 -->
                     </div>
                 </div>
             </div>
@@ -3011,27 +3046,27 @@ if($sprache === 'en')
                 <div class="regler-reihe">
                     <div class="regler regler-versatz">
                         <span>Raum-Versatz</span>
-                        <button type="button" class="btn-step" onclick="aendere_versatz(-1)" aria-label="Raum-Versatz kleiner">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_versatz(-1)" aria-label="Raum-Versatz kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="versatz-wert" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_versatz(1)" aria-label="Raum-Versatz größer">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_versatz(1)" aria-label="Raum-Versatz größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                     <div class="regler">
                         <span>−15 °C</span>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(2, -1)" aria-label="Punkt bei -15 Grad niedriger">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(2, -1)" aria-label="Punkt bei -15 Grad niedriger"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="punkt-kalt" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(2, 1)" aria-label="Punkt bei -15 Grad höher">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(2, 1)" aria-label="Punkt bei -15 Grad höher"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                     <div class="regler">
                         <span>0 °C (Knick)</span>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(1, -1)" aria-label="Knick bei 0 Grad niedriger">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(1, -1)" aria-label="Knick bei 0 Grad niedriger"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="punkt-null" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(1, 1)" aria-label="Knick bei 0 Grad höher">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(1, 1)" aria-label="Knick bei 0 Grad höher"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                     <div class="regler">
                         <span>+18 °C</span>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(0, -1)" aria-label="Punkt bei +18 Grad niedriger">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(0, -1)" aria-label="Punkt bei +18 Grad niedriger"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="punkt-warm" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_punkt(0, 1)" aria-label="Punkt bei +18 Grad höher">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_punkt(0, 1)" aria-label="Punkt bei +18 Grad höher"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                 </div>
                 <!-- ENDE Regler unter dem Diagramm --> <!-- cld0033 -->
@@ -3105,17 +3140,17 @@ if($sprache === 'en')
                 <div class="befehl-zeile">
                     <label>Absenktemperatur</label>
                     <div class="stepper">
-                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', -1)" aria-label="Absenktemperatur kleiner">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', -1)" aria-label="Absenktemperatur kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="absenk-wert" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', 1)" aria-label="Absenktemperatur größer">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('absenk', 1)" aria-label="Absenktemperatur größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                 </div>
                 <div class="befehl-zeile">
                     <label>Aufheiztemperatur</label>
                     <div class="stepper">
-                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', -1)" aria-label="Aufheiztemperatur kleiner">−</button>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', -1)" aria-label="Aufheiztemperatur kleiner"><i class="zeichen zeichen-minus"></i></button> <!-- cld0066 -->
                         <div id="aufheiz-wert" class="regler-wert">--</div>
-                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', 1)" aria-label="Aufheiztemperatur größer">+</button>
+                        <button type="button" class="btn-step" onclick="aendere_absenkung('aufheiz', 1)" aria-label="Aufheiztemperatur größer"><i class="zeichen zeichen-plus"></i></button> <!-- cld0066 -->
                     </div>
                 </div>
                 <button type="button" id="absenk-senden" class="btn-senden" onclick="sende_absenkung()" disabled>Senden</button>
@@ -3138,9 +3173,9 @@ if($sprache === 'en')
                         <button type="button" data-zeitraum="monat" onclick="waehle_zeitraum('cop', 'monat')">Monat</button>
                     </div>
                     <div class="stepper">
-                        <button type="button" id="cop-zurueck" class="btn-step" onclick="blaettere_cop(-1)" aria-label="Zurück" disabled>‹</button>
+                        <button type="button" id="cop-zurueck" class="btn-step" onclick="blaettere_cop(-1)" aria-label="Zurück" disabled><i class="zeichen zeichen-zurueck"></i></button> <!-- cld0066 -->
                         <div id="cop-tag" class="cop-tag">--</div>
-                        <button type="button" id="cop-vor" class="btn-step" onclick="blaettere_cop(1)" aria-label="Vor" disabled>›</button>
+                        <button type="button" id="cop-vor" class="btn-step" onclick="blaettere_cop(1)" aria-label="Vor" disabled><i class="zeichen zeichen-vor"></i></button> <!-- cld0066 -->
                     </div>
                 </div>
                 <svg id="cop-bild" viewBox="0 0 360 210" role="img" aria-label="COP der Heizung über den Tag"></svg>
