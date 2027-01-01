@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.7 – 2027-01-01
+
+### Neu
+- Durchfluss messen mit Anleitung Schritt für Schritt
+- Eine laufende Messung ist auf allen Seiten sichtbar
+
+### Geändert
+- Anleitung neu gegliedert
+
 ## 0.6 – 2027-01-01
 
 ### Neu

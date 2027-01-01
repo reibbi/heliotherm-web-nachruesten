@@ -1,6 +1,12 @@
 <?php
 /*
     History:
+    01012027    claude: Anleitung neu gegliedert, Einstellungen als Liste (cld0044)
+    01012027    claude: Einstellungen verweisen auf die Anleitung (cld0043)
+    01012027    claude: Laufende Messung auf allen Seiten sichtbar, vor jeder Aenderung an der Pumpe kommt die Warnung,
+                dass sie dadurch abgebrochen wird (cld0042)
+    01012027    claude: Messen fragt nach dem Durchfluss und zeigt Heizleistung und COP zur Kontrolle, die Heizleistung
+                aus dem Datenblatt ist nur noch eine grobe Schaetzung (cld0041)
     01012027    claude: COP erst zeigen, wenn er berechnet ist, und Hinweis auf die getestete Anlage ohne Gewaehr (cld0040)
     01012027    claude: Durchfluss gefuehrt messen, auf Wunsch mit erhoehtem Raum Soll, dazu Angabe zum Warmwasser (cld0039)
     01012027    claude: Durchfluss in den Einstellungen und Anleitung zum Messen (cld0038)
@@ -1154,6 +1160,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         #messen-ergebnis /* cld0039 */
         { 
+            margin-bottom: 2px; /* cld0041 */
             min-height: 1.4em;
             font-size: 1.3em;
             color: var(--primary); 
@@ -1183,11 +1190,97 @@ if($verbindung['durchfluss'] === "0") //cld0040
             color: var(--text);
             font: inherit; 
         }
+        .fenster-inhalt .anleitung-verweis /* cld0043 */
+        { 
+            margin-bottom: 10px; 
+        }
+        .text-knopf /* cld0043 */
+        { 
+            display: inline;
+            width: auto;
+            min-height: 0;
+            padding: 6px 0;
+            background: none;
+            color: var(--primary);
+            text-decoration: underline; 
+        }
+        /* START Laufende Messung */ /* cld0042 */
+        .messung-balken 
+        { 
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            padding: 5px 6px 5px 12px;
+            border: 1px solid #f59e0b;
+            border-radius: 12px;
+            background: rgba(245, 158, 11, 0.15);
+            font-size: 0.9em;
+            line-height: 1.25; 
+        }
+        .messung-balken-text 
+        { 
+            flex: 1; 
+        }
+        .messung-balken button 
+        { 
+            flex: none;
+            width: auto;
+            min-height: 34px;
+            padding: 0 14px;
+            font-size: 0.95em; 
+        }
+        .messung-punkt 
+        { 
+            flex: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #f59e0b;
+            animation: messung-blinken 1.6s ease-in-out infinite; 
+        }
+        @keyframes messung-blinken 
+        { 
+            50% { opacity: 0.25; } 
+        }
+        .verlauf-fenster.messung-frage 
+        { 
+            max-width: 520px;
+            border-color: #f59e0b; 
+        }
+        .messung-frage h2, .messung-frage p 
+        { 
+            margin: 0 0 12px 0;
+            line-height: 1.4; 
+        }
+        .verbindung-felder .messen-laeuft 
+        { 
+            background: #f59e0b;
+            color: var(--bg); 
+        }
+        #messen-fortschritt 
+        { 
+            width: 100%;
+            height: 14px;
+            margin-bottom: 14px;
+            accent-color: #f59e0b; 
+        }
+        /* ENDE Laufende Messung */ /* cld0042 */
+        #messen-schaetzen /* cld0041 */
+        { 
+            margin: 12px 0; 
+        }
+        #messen-schaetzen summary /* cld0041 */
+        { 
+            padding: 6px 0;
+            color: var(--primary);
+            cursor: pointer; 
+        }
         #messen-rechnen label /* cld0039 */
         { 
             margin-top: 10px; 
         }
-        #messen-leistung /* cld0039 */
+        #messen-fluss /* cld0039 cld0041 */
         { 
             box-sizing: border-box;
             width: 100%; 
@@ -1214,7 +1307,17 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .fenster-inhalt h3 
         { 
-            margin: 14px 0 4px 0; 
+            margin: 18px 0 6px 0; /* cld0044 */
+            color: var(--primary); /* cld0044 */
+        }
+        .info-hinweis h3 /* cld0044 */
+        { 
+            margin-top: 10px;
+            color: var(--text); 
+        }
+        .fenster-inhalt h4 /* cld0044 */
+        { 
+            margin: 10px 0 2px 0; 
         }
         .fenster-inhalt p 
         { 
@@ -1578,6 +1681,18 @@ if($verbindung['durchfluss'] === "0") //cld0040
             /* Graph fuellt den ganzen Schirm */ /* cld0024 */
             .verlauf-fenster { max-width: none; height: calc(100dvh - 12px); max-height: none; width: calc(100% - 12px); margin: auto; padding: 10px 14px; } /* cld0024 */
             .verlauf-fenster[open] { display: flex; flex-direction: column; } /* cld0024 */
+            .verlauf-fenster.messung-frage { height: fit-content; max-width: 560px; padding: 16px; } /* cld0042 */
+            .messung-balken { margin-bottom: 5px; padding: 2px 4px 2px 12px; } /* cld0042 */
+            .messung-balken button { min-height: 28px; } /* cld0042 */
+            /* Niedrige Handys: solange der Balken da ist, macht die Fusszeile Platz */ /* cld0042 */
+            @media (max-height: 420px) 
+            { 
+                .messung-balken { font-size: 0.8em; } 
+                .messung-balken button { min-height: 24px; } 
+                .messung-balken:not([hidden]) ~ .rahmen .footer { display: none; } 
+                .messung-balken:not([hidden]) ~ .rahmen .wert-pfeil { min-height: 28px; } 
+                .messung-balken:not([hidden]) ~ .rahmen .haupt-wert { padding-bottom: 2px; } 
+            }
             .verlauf-kopf { margin-bottom: 4px; } /* cld0024 */
             #verlauf-info { font-size: 0.95em; } /* cld0024 */
             #verlauf-bild { flex: 1; min-height: 0; height: 0; margin-top: 4px; } /* cld0024 */
@@ -1625,56 +1740,90 @@ if($verbindung['durchfluss'] === "0") //cld0040
             </div>
             <!-- ENDE Getestete Anlage --> <!-- cld0040 -->
 
+            <!-- START Anleitung in Schritten --> <!-- cld0044 -->
             <h3>Andere Geräte</h3>
             <ul>
-                <li><b>Wahrscheinlich geeignet, hier nicht getestet:</b> andere Heliotherm mit gleicher serieller Schnittstelle, zum Beispiel HP08E-K-BC, HP12L-M-BC, HP05S07W-WEB, HP08S10W-WEB, HP10S12W-WEB.</li>
-                <li>Bei einem anderen Modell zuerst nur die Werte mit der Anzeige der Pumpe vergleichen und erst danach etwas verstellen.</li>
+                <li><b>Wahrscheinlich geeignet, hier nicht getestet:</b> andere Heliotherm mit gleicher serieller Schnittstelle, zum Beispiel HP08E-K-BC, HP12L-M-BC, HP05S07W-WEB, HP08S10W-WEB, HP10S12W-WEB</li>
+                <li>Zuerst nur die Werte mit der Anzeige der Pumpe vergleichen, erst danach etwas verstellen</li>
             </ul>
 
-            <h3>Anschließen</h3>
-            <ol>
-                <li><b>Wandler einbauen:</b> Zwischen Pumpe und Netzwerk gehört ein Seriell-LAN-Wandler (RS232 auf LAN). Getestet mit <b>USR-TCP232-410S</b> von USR IOT (<a href="https://www.amazon.de/dp/B07C1TC165" target="_blank" rel="noopener noreferrer">Kaufbeispiel bei Amazon</a>). Andere Geräte dieser Marke gehen vermutlich auch, wenn sie WebSocket können. Ein einfacher TCP-Wandler reicht nicht.</li>
-                <li><b>Kommunikation an der Pumpe aktivieren:</b>
-                    <ul>
-                        <li>Kabel: gekreuztes 9-poliges RS232-Kabel (Nullmodemkabel) am Stecker -X26 „Modem COM“</li>
-                        <li>Am Regler unter „Benutzerebene“ als „Fachmann“ anmelden, den Code kennt der Installateur</li>
-                        <li>Unter „Modem“ die „Verbindungsart“ auf „Direkt“ stellen</li>
-                        <li>Dort auch die „Baud Rate“ auf 19200 stellen</li>
-                        <li>Ältere Pumpen haben diesen Menüpunkt teilweise nicht, sie laufen anscheinend fest mit 19200.</li>
-                    </ul>
-                    Quelle: <a href="https://loxwiki.atlassian.net/wiki/spaces/LOX/pages/1583089663/Heliotherm+Open+Source" target="_blank" rel="noopener noreferrer">LoxWiki</a>
-                </li>
-                <li><b>Wandler einstellen</b> (auf seiner eigenen Webseite):
-                    <ul>
-                        <li>Serielle Schnittstelle: Baud Rate 19200, Data bit 8, Parity None, Stop bit 1, Flow ctrl XON/XOFF</li>
-                        <li>Websocket Port 4001, Websocket Direction RS232</li>
-                        <li>Die Baud Rate muss am Wandler und an der Pumpe gleich sein.</li>
-                    </ul>
-                </li>
-                <li><b>Feste Adresse:</b> Dem Wandler im Router immer dieselbe IP geben.</li>
-                <li><b>Eintragen:</b> Adressen und Ports unter „Einstellungen“ eintragen, „Kommunikation testen“ und dann speichern. Nach einer Minute müssen Werte kommen.</li>
-            </ol>
-
-            <h3 id="info-durchfluss">Durchfluss messen</h3> <!-- cld0038 -->
-            <p>Nur nötig, wenn die Wärmepumpe ihre Wärmemenge nicht richtig meldet. Das erkennt man auf „Werte und Info“: „Wärme Heizung“ steigt nicht, obwohl der Verdichter läuft. Meldet sie richtig, in den Einstellungen 0 eintragen.</p>
-            <p>In den Einstellungen auf „Messen“ tippen. Das Modell der Umwälzpumpe muss man nicht kennen.</p>
-            <ol>
-                <li>Alle Heizkreise öffnen und die Heizkreispumpe so einstellen, wie sie immer läuft.</li>
-                <li>Die Messung starten. Auf Wunsch stellt sie den Raum Soll höher, damit der Verdichter anspringt, und danach wieder zurück. Der Verdichter muss 40 Minuten am Stück nur für die Heizung laufen.</li>
-                <li>Die Heizleistung aus dem Datenblatt der Wärmepumpe eintippen, passend zu den gemessenen Temperaturen. Nicht die Stromaufnahme nehmen.</li>
-                <li>Übernehmen und speichern.</li>
-            </ol>
-            <p>Gerechnet wird: Heizleistung in Watt ÷ (1,163 × Unterschied in Grad). Beispiel: 12000 ÷ (1,163 × 4,5) = rund 2300 l/h. Das geht nur bei Wärmepumpen mit fester Leistung.</p>
-            <p>Genauer misst ein Installateur mit einem Ultraschall-Messgerät außen am Rohr. Manche Umwälzpumpen zeigen den Durchfluss auch selbst an.</p>
-            <p>Der Wert gilt nur, solange die Pumpe nicht verstellt wird und keine Heizkreise zugehen. Ist er 10 % falsch, ist auch der COP der Heizung 10 % falsch.</p>
-
-            <h3>Bedienen</h3>
+            <h3 id="info-anschliessen">1. Anschließen</h3> <!-- cld0043 -->
             <ul>
-                <li><b>Start:</b> Mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen. Werte mit › zeigen beim Antippen den Verlauf.</li>
-                <li><b>Heizkurve und Zeiten:</b> Erst ändern, dann „Senden“.</li>
-                <li><b>COP:</b> Braucht einen Shelly 3EM, der den Strom der Wärmepumpe misst. Solange nichts berechnet ist, wird er nicht angezeigt.</li>
-                <li><b>Loxone:</b> Bekommt jede Minute alle Werte per UDP. Befehle gehen an commands.php, zum Beispiel commands.php?hkrsoll=22.5</li>
+                <li><b>Wandler:</b> Seriell auf LAN (RS232), getestet mit USR-TCP232-410S von USR IOT (<a href="https://www.amazon.de/dp/B07C1TC165" target="_blank" rel="noopener noreferrer">Kaufbeispiel bei Amazon</a>)</li>
+                <li><b>Andere Wandler:</b> müssen WebSocket können, ein einfacher TCP-Wandler reicht nicht</li>
+                <li><b>Kabel:</b> gekreuztes 9-poliges RS232-Kabel (Nullmodemkabel)</li>
+                <li><b>Stecker an der Pumpe:</b> -X26 „Modem COM“</li>
             </ul>
+
+            <h3>2. Wärmepumpe einstellen</h3>
+            <p>Am Regler unter „Benutzerebene“ als „Fachmann“ anmelden, den Code kennt der Installateur. Dann im Menü „Modem“:</p>
+            <ul>
+                <li><b>Verbindungsart:</b> Direkt</li>
+                <li><b>Baud Rate:</b> 19200</li>
+            </ul>
+            <p>Ältere Pumpen haben dieses Menü teilweise nicht, sie laufen anscheinend fest mit 19200. Quelle: <a href="https://loxwiki.atlassian.net/wiki/spaces/LOX/pages/1583089663/Heliotherm+Open+Source" target="_blank" rel="noopener noreferrer">LoxWiki</a></p>
+
+            <h3>3. Wandler einstellen</h3>
+            <p>Auf der Webseite des Wandlers:</p>
+            <ul>
+                <li><b>Baud Rate:</b> 19200, gleich wie an der Pumpe</li>
+                <li><b>Data bit:</b> 8</li>
+                <li><b>Parity:</b> None</li>
+                <li><b>Stop bit:</b> 1</li>
+                <li><b>Flow ctrl:</b> XON/XOFF</li>
+                <li><b>Websocket Port:</b> 4001</li>
+                <li><b>Websocket Direction:</b> RS232</li>
+                <li><b>IP:</b> wenn möglich eine fixe IP vergeben</li>
+            </ul>
+
+            <h3>4. Diese Seite einstellen</h3>
+            <p>Unter „Werte und Info“ auf „Einstellungen“ tippen:</p>
+            <ul>
+                <li><b>Wärmepumpe:</b> IP oder Name des Wandlers, Port 4001</li>
+                <li><b>Loxone:</b> IP oder Name des Miniservers und der UDP-Port, auf dem er die Werte empfängt</li>
+                <li><b>Shelly 3EM:</b> IP oder Name, leer lassen, wenn es keinen gibt</li>
+                <li><b>Warmwasser:</b> eigene Wärmepumpe oder macht die Heizungs-Wärmepumpe mit</li>
+                <li><b>Durchfluss:</b> in l/h oder 0, wenn die Wärmepumpe ihre Wärmemenge richtig meldet</li>
+            </ul>
+            <p>Danach „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.</p>
+
+            <h3 id="info-durchfluss">5. Durchfluss messen</h3> <!-- cld0038 cld0041 -->
+            <p>Nur nötig, wenn „Wärme Heizung“ auf „Werte und Info“ nicht steigt, obwohl der Verdichter läuft.</p>
+            <h4>Durchfluss bestimmen</h4>
+            <p>Alle Heizkreise öffnen, die Heizkreispumpe läuft wie immer.</p>
+            <ul>
+                <li><b>Empfohlen:</b> Ultraschall-Messgerät außen am Rohr, durch den Installateur oder mit einem Leihgerät</li>
+                <li><b>Ablesen:</b> wenn die Umwälzpumpe oder ein Durchflusszähler ihn anzeigt</li>
+                <li><b>Schätzen:</b> aus der Kennlinie der Umwälzpumpe oder aus der Heizleistung im Datenblatt, das ist ungenau</li>
+            </ul>
+            <h4>Prüfen und eintragen</h4>
+            <ol>
+                <li>In den Einstellungen auf „Messen“ tippen und die Messung starten.</li>
+                <li>Warten, bis der Verdichter 40 Minuten am Stück nur für die Heizung gelaufen ist. Auf Wunsch wird der Raum Soll so lange erhöht und danach zurückgestellt.</li>
+                <li>Den Durchfluss eintippen. Die Seite zeigt Heizleistung und COP dazu.</li>
+                <li>Passt die Heizleistung ungefähr zum Typenschild, übernehmen und speichern.</li>
+            </ol>
+            <h4>Gut zu wissen</h4>
+            <ul>
+                <li><b>Rechnung:</b> Durchfluss × 1,163 × Unterschied Vorlauf/Rücklauf, zum Beispiel 2500 × 1,163 × 4,5 = rund 13000 Watt</li>
+                <li><b>Genauigkeit:</b> Ist der Durchfluss 10 % falsch, ist auch der COP der Heizung 10 % falsch</li>
+                <li><b>Gültig:</b> nur solange die Pumpe nicht verstellt wird und keine Heizkreise zugehen</li>
+            </ul>
+
+            <h3>6. Bedienen</h3>
+            <ul>
+                <li><b>Start:</b> mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen</li>
+                <li><b>Verlauf:</b> Werte mit › antippen</li>
+                <li><b>Heizkurve und Zeiten:</b> erst ändern, dann „Senden“</li>
+                <li><b>COP:</b> braucht einen Shelly 3EM und erscheint erst, wenn etwas berechnet ist</li>
+            </ul>
+
+            <h3>7. Loxone</h3>
+            <ul>
+                <li><b>Werte:</b> kommen jede Minute per UDP</li>
+                <li><b>Befehle:</b> gehen per HTTP an commands.php, zum Beispiel commands.php?hkrsoll=22.5</li>
+            </ul>
+            <!-- ENDE Anleitung in Schritten --> <!-- cld0044 -->
         </div>
     </dialog>
     <!-- ENDE Anleitung --> <!-- cld0036 -->
@@ -1685,6 +1834,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             <button type="button" onclick="schliesse_fenster('verbindung-fenster')">Schließen</button>
         </div>
         <div class="fenster-inhalt">
+            <p class="anleitung-verweis">Wie alles angeschlossen und eingestellt wird, steht in der <button type="button" class="text-knopf" onclick="zeige_anleitung('info-anschliessen')">Anleitung</button>.</p> <!-- cld0043 -->
             <div class="verbindung-felder">
                 <div>
                     <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
@@ -1738,6 +1888,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         </div>
         <div class="fenster-inhalt">
             <div id="messen-stand" class="messen-wert" role="status">--</div>
+            <progress id="messen-fortschritt" max="40" value="0" aria-label="Minuten von 40" hidden></progress> <!-- cld0042 -->
             <div id="messen-starten" hidden>
                 <p id="messen-frage"></p>
                 <div class="info-tasten messen-tasten">
@@ -1745,15 +1896,26 @@ if($verbindung['durchfluss'] === "0") //cld0040
                     <button type="button" onclick="sende_messen({ start: 'warten' })">Nein, nur warten</button>
                 </div>
             </div>
-            <button type="button" id="messen-abbrechen" onclick="sende_messen({ abbrechen: true })" hidden>Messung abbrechen</button>
+            <button type="button" id="messen-abbrechen" class="sicher" onclick="sende_messen({ abbrechen: true })" hidden>Messung abbrechen</button>
             <div id="messen-rechnen" hidden>
             <p id="messen-werte" class="messen-wert"></p>
-            <label for="messen-leistung"><b>Heizleistung der Wärmepumpe in kW</b> (Datenblatt, nicht die Stromaufnahme)</label>
-            <input type="text" id="messen-leistung" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="z. B. 12,0" oninput="rechne_durchfluss()">
+            <!-- START Durchfluss eingeben, Heizleistung nur zur Kontrolle --> <!-- cld0041 -->
+            <label for="messen-fluss"><b>Gemessener Durchfluss in l/h</b></label>
+            <input type="text" id="messen-fluss" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="z. B. 2500" oninput="pruefe_durchfluss()">
             <div id="messen-ergebnis" class="messen-wert" role="status"></div>
+            <div id="messen-hinweis" class="detail-info"></div>
+            <details id="messen-schaetzen">
+                <summary>Durchfluss nicht bekannt? Grob schätzen</summary>
+                <label for="messen-leistung">Heizleistung laut Datenblatt in kW, nicht die Stromaufnahme. Nur ein Notbehelf: Der COP ist dann auch nur ein Wert vom Datenblatt.</label>
+                <div class="einstellung-neu">
+                    <input type="text" id="messen-leistung" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="z. B. 12,0">
+                    <button type="button" onclick="schaetze_durchfluss()">Schätzen</button>
+                </div>
+            </details>
+            <!-- ENDE Durchfluss eingeben --> <!-- cld0041 -->
             <button type="button" id="messen-uebernehmen" class="btn-senden" onclick="uebernehme_durchfluss()" disabled>Übernehmen</button>
             </div>
-            <button type="button" id="messen-anleitung" onclick="zeige_messanleitung()">Anleitung</button>
+            <button type="button" id="messen-anleitung" onclick="zeige_anleitung('info-durchfluss')">Anleitung</button>
         </div>
     </dialog>
     <!-- ENDE Durchfluss messen --> <!-- cld0039 -->
@@ -1779,6 +1941,21 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <div id="verlauf-info" class="detail-info" role="status"></div>
     </dialog>
     <!-- ENDE Verlauf als Graph --> <!-- cld0024 -->
+    <!-- START Laufende Messung, auf allen Seiten zu sehen --> <!-- cld0042 -->
+    <div id="messung-balken" class="messung-balken" role="status" hidden>
+        <span class="messung-punkt"></span>
+        <span class="messung-balken-text"><b>Messung läuft.</b> <span id="messung-balken-text"></span></span>
+        <button type="button" onclick="frage_messung_abbrechen(null)">Abbrechen</button>
+    </div>
+    <dialog id="messung-frage" class="verlauf-fenster messung-frage" aria-labelledby="messung-frage-titel">
+        <h2 id="messung-frage-titel">Gerade läuft eine Messung</h2>
+        <p id="messung-frage-text"></p>
+        <div class="info-tasten">
+            <button type="button" onclick="schliesse_fenster('messung-frage')">Weiter messen</button>
+            <button type="button" id="messung-frage-ja" class="sicher" onclick="bestaetige_messung_abbruch()">Messung abbrechen</button>
+        </div>
+    </dialog>
+    <!-- ENDE Laufende Messung --> <!-- cld0042 -->
     <!-- START Drei Seiten zum Wischen --> <!-- cld0005 -->
     <div class="rahmen" id="shifter">
     <nav class="seiten-nav">
@@ -2142,10 +2319,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
             document.getElementById(name).close();
         }
 
-        function zeige_messanleitung() //cld0038
+        // Oeffnet die Anleitung gleich bei der passenden Ueberschrift //cld0038 //cld0043
+        function zeige_anleitung(ueberschrift)
         {
             document.getElementById('info-fenster').showModal();
-            document.getElementById('info-durchfluss').scrollIntoView();
+            document.getElementById(ueberschrift).scrollIntoView();
         }
 
         function verbindung_meldung(text)
@@ -2198,6 +2376,88 @@ if($verbindung['durchfluss'] === "0") //cld0040
         let messen_ergebnis = null; // letzte Messung
         let messen_durchfluss = null;
 
+        // START Laufende Messung zeigen und vor Aenderungen warnen //cld0042
+        let messung_stand = null;
+        let nach_messung_abbruch = null; // was der Benutzer eigentlich tun wollte
+
+        // Beim Zurueckstellen ist die Messung selbst schon vorbei
+        function messung_laeuft()
+        {
+            return messung_stand !== null && messung_stand.aktiv && messung_stand.phase !== 'zurueck';
+        }
+
+        function ist_raum_erhoeht()
+        {
+            return messung_stand !== null && messung_stand.aktiv && messung_stand.raum_neu !== null
+                && Math.abs(start_pumpe('hkrsoll') - messung_stand.raum_neu) < 0.05;
+        }
+
+        function zeige_messung_balken()
+        {
+            const laeuft = messung_laeuft();
+            document.getElementById('messung-balken').hidden = !laeuft;
+            if(laeuft)
+            {
+                document.getElementById('messung-balken-text').innerText = messung_text(messung_stand);
+            }
+
+            let knopf_text = "Messen";
+            if(laeuft)
+            {
+                knopf_text = "Läuft...";
+            }
+            document.getElementById('messen-knopf').innerText = knopf_text;
+            document.getElementById('messen-knopf').classList.toggle('messen-laeuft', laeuft);
+
+            const balken = document.getElementById('messen-fortschritt');
+            balken.hidden = !laeuft;
+            balken.value = 0;
+            if(laeuft && messung_stand.beginn !== null)
+            {
+                balken.value = (messung_stand.zeit - messung_stand.beginn) / 60;
+            }
+        }
+
+        // danach: Aenderung, die nach dem Abbrechen gemacht wird, null = nur abbrechen
+        function frage_messung_abbrechen(danach)
+        {
+            nach_messung_abbruch = danach;
+            let text = "Soll die Messung wirklich abgebrochen werden?";
+            let knopf = "Messung abbrechen";
+            if(danach !== null)
+            {
+                text = "Wenn du jetzt etwas änderst, wird die Messung abgebrochen.";
+                knopf = "Abbrechen und ändern";
+            }
+            if(messung_stand.raum_neu !== null)
+            {
+                text += " Der Raum Soll wird dann wieder auf " + zahl_text(messung_stand.raum_alt) + " °C gestellt.";
+            }
+            document.getElementById('messung-frage-text').innerText = text;
+            document.getElementById('messung-frage-ja').innerText = knopf;
+            document.getElementById('messung-frage').showModal();
+        }
+
+        function bestaetige_messung_abbruch()
+        {
+            const danach = nach_messung_abbruch;
+            fetch('messen.php', json_anfrage({ abbrechen: true })).then(res => res.json()).then(antwort =>
+            {
+                if(antwort.fehler)
+                {
+                    document.getElementById('messung-frage-text').innerText = "⚠ " + antwort.fehler;
+                    return;
+                }
+                schliesse_fenster('messung-frage');
+                zeige_messung(antwort);
+                if(danach !== null)
+                {
+                    danach();
+                }
+            }).catch(e => document.getElementById('messung-frage-text').innerText = "⚠ Abbrechen fehlgeschlagen, es wurde nichts geändert.");
+        }
+        // ENDE Laufende Messung zeigen //cld0042
+
         // Was gerade laeuft, in Worten
         function messung_text(messung)
         {
@@ -2241,6 +2501,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
             // Messen gibt es erst, wenn alles dafuer da ist
             const messung = antwort.messung;
             const laeuft = (messung !== null && messung.aktiv);
+            messung_stand = messung; //cld0042
+            zeige_messung_balken(); //cld0042
             document.getElementById('messen-knopf').disabled = (!antwort.bereit && !laeuft);
             let fehlt = "";
             if(!antwort.bereit)
@@ -2286,7 +2548,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                     + " °C, Rücklauf " + zahl_text(messen_ergebnis.ruecklauf) + " °C, Unterschied " + messen_ergebnis.unterschied.toFixed(2).replace('.', ',')
                     + " °C, außen " + zahl_text(messen_ergebnis.aussen) + " °C, Strom " + messen_ergebnis.watt + " W";
             }
-            rechne_durchfluss();
+            pruefe_durchfluss(); //cld0041
         }
 
         function lade_messung()
@@ -2301,30 +2563,58 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 .catch(e => document.getElementById('messen-stand').innerText = "⚠ Senden fehlgeschlagen.");
         }
 
-        function rechne_durchfluss()
+        // START Durchfluss pruefen: was ergibt er mit den gemessenen Temperaturen und dem gemessenen Strom? //cld0041
+        function pruefe_durchfluss()
         {
-            const leistung = parseFloat(document.getElementById('messen-leistung').value.replace(',', '.'));
+            const eingabe = document.getElementById('messen-fluss').value.trim();
+            const liter = parseInt(eingabe, 10);
             let text = "";
+            let hinweis = "";
             messen_durchfluss = null;
-            if(messen_ergebnis !== null && leistung > 0)
+            if(eingabe !== "" && (!/^\d+$/.test(eingabe) || liter < 100 || liter > 20000))
             {
-                // 1 Liter Wasser um 1 Grad erwaermen braucht 1,163 Wh. Genauer als auf 10 l/h ist die Messung nicht
-                const liter = Math.round(leistung * 1000 / (1.163 * messen_ergebnis.unterschied) / 10) * 10;
-                // Der gemessene Strom zeigt, ob die Heizleistung stimmen kann
-                const cop = leistung * 1000 / messen_ergebnis.watt;
-                text = "⚠ Das kann nicht stimmen, bitte die Heizleistung prüfen.";
-                if(messen_ergebnis.unterschied >= 1 && liter >= 100 && liter <= 20000 && cop >= 2 && cop <= 8)
+                text = "⚠ Erlaubt ist 100 bis 20000 l/h.";
+            }
+            else if(eingabe !== "" && messen_ergebnis !== null)
+            {
+                messen_durchfluss = liter;
+                // 1 Liter Wasser um 1 Grad erwaermen braucht 1,163 Wh
+                const waerme = liter * 1.163 * messen_ergebnis.unterschied;
+                const cop = waerme / messen_ergebnis.watt;
+                text = "Ergibt " + zahl_text(waerme / 1000) + " kW Heizleistung und COP " + zahl_text(cop);
+                hinweis = "Zur Kontrolle mit dem Typenschild der Wärmepumpe vergleichen. Liegt die Heizleistung weit daneben, stimmt der Durchfluss nicht.";
+                if(cop < 2 || cop > 8)
                 {
-                    messen_durchfluss = liter;
-                    text = "Durchfluss: " + liter + " l/h (COP wäre " + zahl_text(cop) + ")";
+                    text = "⚠ " + text;
+                    hinweis = "Dieser COP ist sehr ungewöhnlich, bitte den Durchfluss noch einmal prüfen.";
                 }
             }
             document.getElementById('messen-ergebnis').innerText = text;
+            document.getElementById('messen-hinweis').innerText = hinweis;
             document.getElementById('messen-uebernehmen').disabled = (messen_durchfluss === null);
         }
 
+        // Aus dem Datenblatt gerechnet, auf 50 l/h gerundet, genauer ist es nicht
+        function schaetze_durchfluss()
+        {
+            const leistung = parseFloat(document.getElementById('messen-leistung').value.replace(',', '.'));
+            if(leistung > 0 && messen_ergebnis !== null && messen_ergebnis.unterschied >= 1)
+            {
+                document.getElementById('messen-fluss').value = Math.round(leistung * 1000 / (1.163 * messen_ergebnis.unterschied) / 50) * 50;
+                pruefe_durchfluss();
+            }
+        }
+        // ENDE Durchfluss pruefen //cld0041
+
         function oeffne_messen()
         {
+            // Mit dem eingestellten Wert anfangen, 0 heisst Waermezaehler der Pumpe //cld0041
+            let liter = document.getElementById('durchfluss').value.trim(); //cld0041
+            if(liter === "0") //cld0041
+            {
+                liter = "";
+            }
+            document.getElementById('messen-fluss').value = liter; //cld0041
             document.getElementById('messen-fenster').showModal();
             lade_messung();
         }
@@ -2335,10 +2625,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
             schliesse_fenster('messen-fenster');
             verbindung_meldung("Durchfluss " + messen_durchfluss + " l/h eingetragen. Mit Speichern gilt er.");
         }
-        // Solange das Fenster offen ist, den Stand nachladen
+        // Immer nachladen: die Messung kann auch auf einem anderen Geraet gestartet worden sein //cld0042
         setInterval(() =>
         {
-            if(document.getElementById('messen-fenster').open)
+            if(!document.hidden)
             {
                 lade_messung();
             }
@@ -3201,6 +3491,17 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function aendere_start(feld, richtung)
         {
+            if(messung_laeuft()) //cld0042
+            {
+                frage_messung_abbrechen(() => aendere_start(feld, richtung)); //cld0042
+                return;
+            }
+            // Steht der Raum Soll noch erhoeht von der Messung da, vom richtigen Wert aus weiterzaehlen //cld0042
+            if(feld === 'hkrsoll' && start_entwurf.hkrsoll === undefined && start_gesendet(feld) === null && ist_raum_erhoeht())
+            {
+                start_entwurf.hkrsoll = messung_stand.raum_alt;
+            }
+
             const alt = start_ziel(feld);
             if(isNaN(alt))
             {
@@ -3273,6 +3574,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function sende_kurve()
         {
+            if(messung_laeuft()) //cld0042
+            {
+                frage_messung_abbrechen(sende_kurve); //cld0042
+                return;
+            }
             const pumpe = werte_der_pumpe();
             const gesendet = entwurf.slice();
             const felder = new URLSearchParams();
@@ -3525,6 +3831,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function sende_absenkung()
         {
+            if(messung_laeuft()) //cld0042
+            {
+                frage_messung_abbrechen(sende_absenkung); //cld0042
+                return;
+            }
             document.getElementById('absenk-senden').disabled = true;
             sende_an_pumpe('absenkung', absenk_entwurf, 'commands.php?' + new URLSearchParams(absenk_entwurf), {}, absenk_meldung, zeige_absenkung);
         }
@@ -3867,6 +4178,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function sende_zeiten()
         {
+            if(messung_laeuft()) //cld0042
+            {
+                frage_messung_abbrechen(sende_zeiten); //cld0042
+                return;
+            }
             const pumpe = fenster_von(zeiten.programme);
             const tage = {};
             zeit_entwurf.forEach((fenster, tag) =>
@@ -4798,6 +5114,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
 
         // Intervalle
+        lade_messung(); //cld0042
+        document.addEventListener('visibilitychange', () => { if(!document.hidden) { lade_messung(); } }); //cld0042
         setInterval(updateData, 5000);
         setInterval(lade_details, 60000); //cld0003
         setInterval(lade_zeiten, 60000); //cld0010
