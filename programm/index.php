@@ -1,6 +1,10 @@
 <?php
 /*
     History:
+    01012027    claude: Anleitung: Schutz vor dem Einbrennen auf einem Dauerdisplay erklaert (cld0055)
+    01012027    claude: Startseite: Tippen auf den Betriebsmodus oeffnet ein Fenster zum Auswaehlen (cld0054)
+    01012027    claude: Einstellungen exportieren und importieren, mit COP- und Verlaufswerten. Ist die Abfrage nach dem Speichern
+                noch aus, steht das dabei (cld0053)
     01012027    claude: Startseite: Aussentemperatur kleiner und ganz rechts (cld0052)
     01012027    claude: Kleine Kurven auf der Startseite durchsichtiger, Linien in allen Diagrammen feiner (cld0051)
     01012027    claude: Startseite: kleine Kurve der letzten 24 Stunden statt Pfeil bei allen Werten mit Diagramm (cld0050)
@@ -324,6 +328,34 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             font-size: 16px; 
         }
+        /* START Betriebsmodus im Fenster auswaehlen */ /* cld0054 */
+        .start-zeilen .modus-knopf 
+        { 
+            width: 100%;
+            min-height: 0;
+            padding: 6px 0;
+            background: none;
+            color: inherit;
+            font: inherit; 
+        }
+        .modus-auswahl 
+        { 
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px; 
+        }
+        .modus-auswahl button 
+        { 
+            min-height: 52px;
+            padding: 4px;
+            font-size: 1em; 
+        }
+        .modus-auswahl button.aktiv 
+        { 
+            background: var(--primary);
+            color: #06202e; 
+        }
+        /* ENDE Betriebsmodus im Fenster auswaehlen */ /* cld0054 */
         .wert-geaendert 
         { 
             color: var(--primary); 
@@ -1307,6 +1339,34 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             margin: 0; 
         }
+        /* START Exportieren und importieren */ /* cld0053 */
+        .sicherung 
+        { 
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--linie); 
+        }
+        .sicherung .detail-info 
+        { 
+            margin: 4px 0 10px 0; 
+        }
+        #sicherung-frage 
+        { 
+            margin-top: 12px; 
+        }
+        #sicherung-frage .info-tasten 
+        { 
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            margin-top: 10px; 
+        }
+        #sicherung-meldung 
+        { 
+            min-height: 1.4em;
+            margin: 10px 0 0 0;
+            font-size: 1em;
+            color: var(--text); 
+        }
+        /* ENDE Exportieren und importieren */ /* cld0053 */
         .fenster-inhalt .anleitung-verweis /* cld0043 */
         { 
             margin-bottom: 10px; 
@@ -1907,7 +1967,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <li><b>Warmwasser:</b> eigene Wärmepumpe oder macht die Heizungs-Wärmepumpe mit</li>
                 <li><b>Wärmemenge:</b> „Pumpe zählt“, wenn die Wärmepumpe ihre Wärme richtig meldet, sonst „Durchfluss“ und l/h eintragen</li> <!-- cld0046 -->
             </ul>
-            <p>Danach „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.</p>
+            <p>Danach „Kommunikation testen“, speichern und oben die Abfrage einschalten, sie ist nach der Installation aus. Nach einer Minute müssen Werte kommen.</p> <!-- cld0053 -->
             <p><b>Abfrage ausschalten:</b> zum Beispiel, wenn der Techniker an der Schnittstelle arbeitet oder ein anderes Gerät die Wärmepumpe abfragt. Es darf immer nur eines abfragen.</p> <!-- cld0045 -->
 
             <h3 id="info-durchfluss">5. Durchfluss messen</h3> <!-- cld0038 cld0041 -->
@@ -1935,7 +1995,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
             <h3>6. Bedienen</h3>
             <ul>
-                <li><b>Start:</b> mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen</li>
+                <li><b>Start:</b> mit − und + ändern, den Betriebsmodus mit den Pfeilen oder durch Antippen. Gesendet wird 3 Sekunden nach dem letzten Tippen</li> <!-- cld0054 -->
                 <li><b>Verlauf:</b> Werte mit einer kleinen Kurve antippen. Sie zeigt die letzten 24 Stunden, beim COP den heutigen Tag</li> <!-- cld0050 -->
                 <li><b>Heizkurve und Zeiten:</b> erst ändern, dann „Senden“</li>
                 <li><b>COP:</b> braucht eine Leistungsmessung und erscheint erst, wenn etwas berechnet ist</li>
@@ -1960,6 +2020,22 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <li><b>Kein Passwort:</b> nur im Heimnetz verwenden, von unterwegs über VPN</li>
             </ul>
             <!-- ENDE Steuern von anderen Systemen --> <!-- cld0047 -->
+            <h3>8. Dauerdisplay</h3> <!-- cld0055 -->
+            <p>Hängt ein Handy oder Tablet immer an dieser Seite, schützt sie den Bildschirm vor dem Einbrennen:</p>
+            <ul>
+                <li><b>Bild wandert:</b> Jede Minute verschiebt es sich um ein paar Pixel. Das ist Absicht und kein Fehler</li>
+                <li><b>Bildschirmschoner:</b> Jede Stunde wechselt der ganze Bildschirm 30 Sekunden lang die Farben, danach kommt die Seite von selbst wieder</li>
+                <li><b>Ansehen:</b> Unten auf der Startseite steht, wann er das nächste Mal kommt. „Test“ daneben zeigt ihn 5 Sekunden lang</li>
+            </ul>
+            <h3 id="info-umzug">9. Umzug auf ein anderes Gerät</h3> <!-- cld0053 -->
+            <p>Auf beiden Geräten muss die gleiche Version laufen.</p>
+            <ol>
+                <li><b>Altes Gerät:</b> in den Einstellungen die Abfrage auf „Aus“ stellen, dann „Exportieren“</li>
+                <li><b>Neues Gerät:</b> in den Einstellungen „Importieren“ und die Datei wählen. Die Abfrage ist danach aus</li>
+                <li>„Kommunikation testen“, dann die Abfrage einschalten</li>
+                <li>In Loxone und anderen Systemen die neue Adresse eintragen: für die Befehle und beim UDP-Empfang</li>
+            </ol>
+            <p>Der bisherige Stand liegt nach jedem Import im Ordner „sicherungen“ und lässt sich genauso wieder importieren. Die Abfrage darf nie auf zwei Geräten gleichzeitig laufen.</p>
             <!-- ENDE Anleitung in Schritten --> <!-- cld0044 -->
         </div>
     </dialog>
@@ -2058,6 +2134,26 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <button type="button" id="verbindung-senden" class="btn-senden" onclick="speichere_verbindung()" disabled>Speichern</button>
             </div>
             <div id="verbindung-meldung" class="detail-info" role="status"></div>
+            <!-- START Exportieren und importieren --> <!-- cld0053 -->
+            <div class="sicherung">
+                <b>Umzug und Sicherung</b>
+                <div class="detail-info">Einstellungen, gespeicherte Heizkurven, COP- und Verlaufswerte in einer Datei. Auf einem anderen Gerät importieren, dann geht es dort weiter. <button type="button" class="text-knopf" onclick="zeige_anleitung('info-umzug')">So geht der Umzug</button></div>
+                <div class="info-tasten">
+                    <button type="button" id="sicherung-export" onclick="exportiere_sicherung()">Exportieren</button>
+                    <button type="button" id="sicherung-import" onclick="document.getElementById('sicherung-datei').click()">Importieren</button>
+                </div>
+                <input type="file" id="sicherung-datei" accept=".json,application/json" onchange="lies_sicherung()" aria-label="Datei zum Importieren" hidden>
+                <div id="sicherung-frage" hidden>
+                    <p id="sicherung-inhalt"></p>
+                    <div class="info-tasten">
+                        <button type="button" id="sicherung-alles" class="btn-senden" onclick="importiere_sicherung('alles')">Alles ersetzen</button>
+                        <button type="button" onclick="importiere_sicherung('einstellungen')">Nur Einstellungen</button>
+                        <button type="button" onclick="verwerfe_sicherung('')">Abbrechen</button>
+                    </div>
+                </div>
+                <div id="sicherung-meldung" class="detail-info" role="status"></div>
+            </div>
+            <!-- ENDE Exportieren und importieren --> <!-- cld0053 -->
         </div>
     </dialog>
     <!-- ENDE Adressen und Ports --> <!-- cld0036 -->
@@ -2100,6 +2196,15 @@ if($verbindung['durchfluss'] === "0") //cld0040
         </div>
     </dialog>
     <!-- ENDE Durchfluss messen --> <!-- cld0039 -->
+    <!-- START Betriebsmodus auswaehlen --> <!-- cld0054 -->
+    <dialog id="modus-fenster" class="verlauf-fenster" aria-labelledby="modus-titel">
+        <div class="verlauf-kopf">
+            <h2 id="modus-titel">Betriebsmodus</h2>
+            <button type="button" onclick="schliesse_fenster('modus-fenster')">Schließen</button>
+        </div>
+        <div id="modus-auswahl" class="modus-auswahl fenster-inhalt"></div>
+    </dialog>
+    <!-- ENDE Betriebsmodus auswaehlen --> <!-- cld0054 -->
     <!-- START Verlauf als Graph --> <!-- cld0024 -->
     <dialog id="verlauf-fenster" class="verlauf-fenster" aria-labelledby="verlauf-titel">
         <div class="verlauf-kopf">
@@ -2181,7 +2286,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <div class="zeile wert-aendern modus-zeile"><span>Betriebsmodus</span>
                     <div>
                         <button type="button" class="wert-pfeil" onclick="aendere_start('modus', -1)" aria-label="Vorheriger Betriebsmodus">◀</button>
-                        <div><b id="start-wert-modus">--</b></div>
+                        <div><button type="button" class="modus-knopf" onclick="oeffne_modus()" aria-haspopup="dialog"><b id="start-wert-modus">--</b></button></div> <!-- cld0054 -->
                         <button type="button" class="wert-pfeil" onclick="aendere_start('modus', 1)" aria-label="Nächster Betriebsmodus">▶</button>
                     </div>
                 </div>
@@ -2458,7 +2563,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
     </div>
     <script>
         const cop_berechnung = <?php echo json_encode($cop_berechnung); ?>; //cld0038
-        const cop_eingerichtet = <?php echo json_encode($cop_eingerichtet); ?>; //cld0040
+        let cop_eingerichtet = <?php echo json_encode($cop_eingerichtet); ?>; //cld0040 //cld0053
         const modusNamen = { 0: "Wärmepumpe Aus", 1: "Automatik", 2: "Kühlbetrieb", 3: "Sommerbetrieb", 4: "Dauerbetrieb", 5: "Absenkbetrieb", 6: "Urlaub", 7: "Partymodus" };
         // START Drei Seiten zum Wischen //cld0005
         // Nummern der Seiten, die es gerade gibt. Ausgeblendete zaehlen beim Wischen nicht mit //cld0040
@@ -2508,6 +2613,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         let strom_quelle = 'shelly'; // oder pumpe //cld0048
         let zaehler = null;          // was gerade gemessen wird, kommt von messen.php //cld0048
         let verbindung_standard = null;
+        let abfrage_ist_aus = false; //cld0053
 
         function schliesse_fenster(name)
         {
@@ -2645,6 +2751,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         {
             verbindung_standard = antwort.standard;
             zeige_verbindung(antwort.verbindung);
+            cop_eingerichtet = (antwort.verbindung.shelly_adresse !== "" || antwort.verbindung.strom_quelle === 'pumpe'); //cld0053
             // Den Hinweis gibt es nur auf einer neuen Installation //cld0049
             const einrichten = document.getElementById('einrichten-balken');
             if(einrichten !== null)
@@ -2696,7 +2803,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
             knopf_aus.classList.toggle('aktiv', ist_aus);
             knopf_an.setAttribute('aria-pressed', !ist_aus);
             knopf_aus.setAttribute('aria-pressed', ist_aus);
-            document.getElementById('abfrage-balken').hidden = !ist_aus;
+            abfrage_ist_aus = ist_aus; //cld0053
+            // Ohne Adresse gibt es nichts einzuschalten, dann reicht der Hinweis zum Einrichten //cld0053
+            const einrichten = document.getElementById('einrichten-balken'); //cld0053
+            const neu = (einrichten !== null && !einrichten.hidden); //cld0053
+            document.getElementById('abfrage-balken').hidden = !ist_aus || neu; //cld0053
             document.getElementById('abfrage-balken-text').innerText = "Die Werte sind nicht aktuell.";
         }
 
@@ -3028,9 +3139,136 @@ if($verbindung['durchfluss'] === "0") //cld0040
         function speichere_verbindung()
         {
             const daten = lies_verbindung_felder(); //cld0037
+            let erfolg = "✅ Gespeichert. Gilt ab der nächsten Abfrage in spätestens einer Minute."; //cld0053
+            if(abfrage_ist_aus) //cld0053
+            {
+                erfolg = "✅ Gespeichert. Die Abfrage ist noch aus, zum Starten oben auf „An“ tippen.";
+            }
             verbindung_meldung("Wird geprüft...");
-            sende_an_speicher('verbindung.php', daten, "✅ Gespeichert. Gilt ab der nächsten Abfrage in spätestens einer Minute.", verbindung_meldung, uebernehme_verbindung);
+            sende_an_speicher('verbindung.php', daten, erfolg, verbindung_meldung, uebernehme_verbindung); //cld0053
         }
+
+        // START Exportieren und importieren //cld0053
+        let sicherung = null; // gelesene Datei, bis sie uebernommen oder verworfen ist
+
+        function sicherung_meldung(text)
+        {
+            document.getElementById('sicherung-meldung').innerText = text;
+        }
+
+        function verwerfe_sicherung(text)
+        {
+            sicherung = null;
+            document.getElementById('sicherung-frage').hidden = true;
+            sicherung_meldung(text);
+        }
+
+        // Ueber fetch statt einem einfachen Link, sonst stuende eine Fehlermeldung als leere Seite da
+        function exportiere_sicherung()
+        {
+            const knopf = document.getElementById('sicherung-export');
+            knopf.disabled = true;
+            verwerfe_sicherung("Wird zusammengestellt...");
+            fetch('sicherung.php').then(res => res.text().then(text =>
+            {
+                if(!res.ok)
+                {
+                    sicherung_meldung(antwort_text(text));
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+                link.download = "heliotherm-" + JSON.parse(text).erstellt.slice(0, 10) + ".json";
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+
+                let hinweis = "";
+                if(!abfrage_ist_aus)
+                {
+                    hinweis = " Für einen Umzug zuerst die Abfrage ausschalten und dann noch einmal exportieren.";
+                }
+                sicherung_meldung("✅ Exportiert als " + link.download + "." + hinweis);
+            })).catch(e => sicherung_meldung("⚠ Exportieren fehlgeschlagen.")).finally(() => knopf.disabled = false);
+        }
+
+        function monat_text(monat)
+        {
+            return monat.slice(5) + "/" + monat.slice(0, 4);
+        }
+
+        function frage_sicherung(antwort)
+        {
+            let text = "Exportiert am " + antwort.erstellt + ", Wärmepumpe " + (antwort.verbindung.pumpe_adresse || "nicht eingetragen") + ".";
+            const monate = antwort.monate;
+            document.getElementById('sicherung-alles').hidden = (monate.length === 0);
+            if(monate.length === 0)
+            {
+                text += " Ohne COP- und Verlaufswerte.";
+            }
+            else
+            {
+                text += " COP- und Verlaufswerte " + monat_text(monate[0]);
+                if(monate.length > 1)
+                {
+                    text += " bis " + monat_text(monate[monate.length - 1]);
+                }
+                text += ".";
+            }
+            text += " Was hier gespeichert ist, wird ersetzt und vorher gesichert. Danach ist die Abfrage aus.";
+            document.getElementById('sicherung-inhalt').innerText = text;
+            document.getElementById('sicherung-frage').hidden = false;
+            document.getElementById('sicherung-frage').scrollIntoView({ block: 'nearest' });
+        }
+
+        function lies_sicherung()
+        {
+            const feld = document.getElementById('sicherung-datei');
+            const datei = feld.files[0];
+            verwerfe_sicherung("");
+            if(!datei)
+            {
+                return;
+            }
+            sicherung_meldung("Wird geprüft...");
+            datei.text().then(text =>
+            {
+                feld.value = ""; // sonst meldet der Browser dieselbe Datei beim naechsten Mal nicht mehr
+                let inhalt = null;
+                try
+                {
+                    inhalt = JSON.parse(text);
+                }
+                catch(e)
+                {
+                    sicherung_meldung("⚠ Diese Datei ist nicht lesbar.");
+                    return;
+                }
+                sicherung = inhalt;
+                sende_an_speicher('sicherung.php', { sicherung: inhalt }, "", sicherung_meldung, frage_sicherung);
+            }).catch(e => sicherung_meldung("⚠ Diese Datei ist nicht lesbar."));
+        }
+
+        function uebernehme_sicherung(antwort)
+        {
+            verwerfe_sicherung("");
+            uebernehme_verbindung(antwort);
+            lade_standard();
+            lade_zeiten();
+            lade_kurven();
+            lade_cop(); // fuellt auch die Startseite
+        }
+
+        function importiere_sicherung(umfang)
+        {
+            if(sicherung === null)
+            {
+                return;
+            }
+            sicherung_meldung("Wird importiert...");
+            sende_an_speicher('sicherung.php', { sicherung: sicherung, umfang: umfang },
+                "✅ Importiert. Jetzt „Kommunikation testen“ und danach oben die Abfrage einschalten.", sicherung_meldung, uebernehme_sicherung);
+        }
+        // ENDE Exportieren und importieren //cld0053
         // ENDE Anleitung, Adressen und Ports //cld0036
 
         // START Diagramm Heizkurve //cld0004
@@ -3870,8 +4108,12 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 neu = (alt + richtung + 8) % 8; // nach dem letzten Modus kommt wieder der erste
             }
-            neu = Math.max(art.min, Math.min(art.max, neu));
+            setze_start(feld, Math.max(art.min, Math.min(art.max, neu))); //cld0054
+        }
 
+        // Gemeinsam fuer die Tasten und die Auswahl im Fenster //cld0054
+        function setze_start(feld, neu)
+        {
             // Zurueck auf dem Wert der Pumpe: nichts zu senden. Ist schon etwas unterwegs, muss der neue Wert trotzdem hin
             start_entwurf[feld] = neu;
             if(start_gesendet(feld) === null && neu === start_pumpe(feld))
@@ -3891,6 +4133,42 @@ if($verbindung['durchfluss'] === "0") //cld0040
             }
             zeige_start();
         }
+
+        // START Betriebsmodus im Fenster auswaehlen //cld0054
+        function oeffne_modus()
+        {
+            const auswahl = document.getElementById('modus-auswahl');
+            auswahl.replaceChildren();
+            for(let nummer in modusNamen)
+            {
+                const knopf = document.createElement('button');
+                const gewaehlt = (parseInt(nummer) === start_ziel('modus'));
+                knopf.type = 'button';
+                knopf.innerText = modusNamen[nummer];
+                knopf.classList.toggle('aktiv', gewaehlt);
+                knopf.setAttribute('aria-pressed', gewaehlt);
+                knopf.onclick = () => waehle_modus(parseInt(nummer));
+                auswahl.appendChild(knopf);
+            }
+            document.getElementById('modus-fenster').showModal();
+        }
+
+        function waehle_modus(nummer)
+        {
+            schliesse_fenster('modus-fenster');
+            // Ohne Werte der Pumpe gibt es nichts zu aendern, und der gewaehlte Modus muss nicht noch einmal hin
+            if(isNaN(start_ziel('modus')) || nummer === start_ziel('modus'))
+            {
+                return;
+            }
+            if(messung_laeuft())
+            {
+                frage_messung_abbrechen(() => setze_start('modus', nummer));
+                return;
+            }
+            setze_start('modus', nummer);
+        }
+        // ENDE Betriebsmodus im Fenster auswaehlen //cld0054
 
         function sende_start()
         {

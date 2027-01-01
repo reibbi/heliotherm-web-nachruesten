@@ -135,7 +135,7 @@ function verbindung_standard()
         'shelly_adresse' => "", // leer = kein COP
         'durchfluss'     => "0", // Liter pro Stunde, 0 = Waermezaehler der Pumpe verwenden
         'warmwasser_pumpe' => "", // eigen, gemeinsam oder leer = nicht bekannt
-        'abfrage'        => "an", // an oder aus
+        'abfrage'        => "aus", // an oder aus. Nach der Installation aus, damit nie zwei Geraete gleichzeitig abfragen
         'shelly_modell'  => "3em", // 3em, pro3em oder em, siehe lese_shelly in cop_messen.php
         'strom_quelle'   => "shelly" // shelly oder pumpe
     ];

@@ -8,7 +8,7 @@ RUN apt-get update \
     && ln -sf /usr/local/bin/php /usr/bin/php \
     && sed -ri 's#/var/www/html#/daten#g' /etc/apache2/sites-available/*.conf \
     && sed -ri 's#<Directory /var/www/>#<Directory /daten/>#' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
-    && printf 'date.timezone=Europe/Berlin\nexpose_php=Off\ndisplay_errors=Off\nlog_errors=On\n' > /usr/local/etc/php/conf.d/heliotherm.ini
+    && printf 'date.timezone=Europe/Berlin\nexpose_php=Off\ndisplay_errors=Off\nlog_errors=On\npost_max_size=64M\n' > /usr/local/etc/php/conf.d/heliotherm.ini
 
 COPY programm/ /programm/
 COPY docker/start.sh /usr/local/bin/start.sh

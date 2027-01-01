@@ -21,7 +21,7 @@ jobs:
           docker exec test ping -c 1 127.0.0.1
           docker exec -u www-data test php -r 'exit(extension_loaded("sockets") ? 0 : 1);'
           # Mit einer Adresse ohne Waermepumpe muss die Abfrage jede Minute einen Versuch machen
-          docker exec -u www-data test php -r '$d=json_decode(file_get_contents("http://127.0.0.1/verbindung.php"),true)["standard"]; $d["pumpe_adresse"]="127.0.0.1"; file_put_contents("/daten/verbindung.json", json_encode($d));'
+          docker exec -u www-data test php -r '$d=json_decode(file_get_contents("http://127.0.0.1/verbindung.php"),true)["standard"]; $d["pumpe_adresse"]="127.0.0.1"; $d["abfrage"]="an"; file_put_contents("/daten/verbindung.json", json_encode($d));'
           sleep 75
           docker exec test ls -l /daten/alive.txt
           docker restart test && sleep 5
@@ -42,7 +42,7 @@ jobs:
           docker run --rm -v "$PWD:/projekt:ro" ${{ matrix.debian }} bash -euc '
             QUELLE=/projekt bash /projekt/install.sh
             /projekt/test/pruefen.sh http://127.0.0.1:8380
-            echo "{\"pumpe_adresse\":\"127.0.0.1\"}" > /opt/heliotherm-web/verbindung.json
+            echo "{\"pumpe_adresse\":\"127.0.0.1\",\"abfrage\":\"an\"}" > /opt/heliotherm-web/verbindung.json
             chown heliotherm: /opt/heliotherm-web/verbindung.json
             sleep 75
             ls -l /opt/heliotherm-web/alive.txt

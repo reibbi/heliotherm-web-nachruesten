@@ -116,6 +116,7 @@ listen.group = www-data
 pm = ondemand
 pm.max_children = 6
 php_admin_value[date.timezone] = Europe/Berlin
+php_admin_value[post_max_size] = 64M
 ENDE
 
 cat > "$APACHE_DATEI" <<ENDE

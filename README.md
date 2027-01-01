@@ -75,8 +75,15 @@ Programm bekommt einen eigenen Ordner (`/opt/heliotherm-web`) und einen eigenen 
 Im Browser `http://<IP des Rechners>:8380` öffnen:
 
 1. Auf „Einstellungen“ tippen und die Adresse des Wandlers eintragen.
-2. „Kommunikation testen“ und speichern. Nach einer Minute müssen Werte kommen.
-3. Alles Weitere steht auf der Seite unter „Werte und Info“ → „Anleitung und Info“.
+2. „Kommunikation testen“ und speichern.
+3. Oben die Abfrage auf „An“ stellen, sie ist nach der Installation aus. Nach einer Minute müssen Werte kommen.
+4. Alles Weitere steht auf der Seite unter „Werte und Info“ → „Anleitung und Info“.
+
+## Umzug und Sicherung
+
+In den Einstellungen gibt es „Exportieren“ und „Importieren“ für Einstellungen, gespeicherte Heizkurven, COP- und
+Verlaufswerte. Für einen Umzug: am alten Gerät die Abfrage ausschalten und exportieren, am neuen importieren, testen und
+einschalten. Auf beiden muss die gleiche Version laufen.
 
 ## Steuern von anderen Systemen
 

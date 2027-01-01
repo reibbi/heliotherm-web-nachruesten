@@ -2,6 +2,16 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.3 – 2027-01-01
+
+### Neu
+- Einstellungen exportieren und importieren, zusammen mit gespeicherten Heizkurven, COP- und Verlaufswerten. Für den Umzug auf ein anderes Gerät oder als Sicherung, zu finden in den Einstellungen.
+- Startseite: Antippen vom Betriebsmodus öffnet ein Fenster mit allen Modi zum Auswählen.
+- Anleitung: Schutz vor dem Einbrennen auf einem Dauerdisplay erklärt.
+
+### Geändert
+- Nach einer neuen Installation ist die Abfrage aus und wird erst in den Einstellungen eingeschaltet. Bei bestehenden Installationen bleibt sie, wie sie ist.
+
 ## 1.2 – 2027-01-01
 
 ### Neu
