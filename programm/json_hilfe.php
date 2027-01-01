@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Meldungen auf Wunsch englisch (cld0013)
     01012027    claude: Version vom Programm, wird in der Fusszeile angezeigt (cld0012)
     01012027    claude: UDP Datenversand darf leer sein, dann wird nichts versendet (cld0011)
     01012027    claude: Einstellung, ob der Strom von der Waermepumpe oder vom Shelly kommt (cld0010)
@@ -16,7 +17,9 @@
 */
 
 // Muss zur obersten Version in oeffentlich/CHANGELOG.md passen, oeffentlich.php prueft das //cld0012
-const PROGRAMM_VERSION = "1.3.1"; //cld0012
+const PROGRAMM_VERSION = "1.4"; //cld0012
+
+require_once __DIR__ . "/sprache.php"; //cld0013
 
 // START Gemeinsame Funktionen //cld0001
 function antworte($status, $daten)
@@ -24,7 +27,7 @@ function antworte($status, $daten)
     http_response_code($status);
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store');
-    echo json_encode($daten);
+    echo json_encode(uebersetze_antwort($daten)); //cld0013
     exit;
 }
 

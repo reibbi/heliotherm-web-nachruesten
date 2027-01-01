@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Ablehnungen auf Wunsch englisch, Aufrufe von Loxone bekommen weiter den deutschen Text (cld0007)
     01012027    claude: Befehle werden abgelehnt, solange die Abfrage ausgeschaltet ist (cld0006)
     31122026    claude: Absenktemperatur (absenk, -10 bis -1) und Aufheiztemperatur (aufheiz, 1 bis 10) einstellbar (cld0005)
     31122026    claude: Warmwasser und Heizkreis Soll auch mit Kommawerten und einstelligen Werten, vorher war
@@ -129,7 +130,7 @@ require_once __DIR__ . "/json_hilfe.php";
 if(ist_abfrage_aus())
 {
     http_response_code(503);
-    echo "Abgelehnt: Die Abfrage ist in den Einstellungen ausgeschaltet.";
+    echo uebersetze_meldung("Abgelehnt: Die Abfrage ist in den Einstellungen ausgeschaltet."); //cld0007
     exit;
 }
 // ENDE Abfrage ausgeschaltet //cld0006
@@ -215,7 +216,7 @@ if (1)//$trigger_websocket)
     if($fehler)
     {
         http_response_code(400);
-        echo "Abgelehnt: " . htmlspecialchars(implode("; ", $fehler), ENT_QUOTES, 'UTF-8');
+        echo htmlspecialchars(uebersetze_meldung("Abgelehnt: " . implode("; ", $fehler)), ENT_QUOTES, 'UTF-8'); //cld0007
     }
     else
     {

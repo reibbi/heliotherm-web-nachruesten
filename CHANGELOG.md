@@ -2,6 +2,18 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.4 – 2027-01-01
+
+### Neu
+- Sprache umschaltbar, Deutsch oder Englisch, zu finden in den Einstellungen.
+- Zehn Stile zur Auswahl und einer mit eigenen Farben, zu finden in den Einstellungen.
+- Startseite: Antippen vom Raum Soll öffnet ein Fenster mit Zifferntasten zum Eingeben.
+
+### Geändert
+- Ein Zahnrad neben den Seiten öffnet die Einstellungen, „Werte und Info“ heißt nur noch „Werte“.
+- Die Tasten − und + und alle Pfeile sind rund.
+- Diagramme: Der abgelesene Wert ist kleiner und verdeckt weniger.
+
 ## 1.3.1 – 2027-01-01
 
 ### Neu

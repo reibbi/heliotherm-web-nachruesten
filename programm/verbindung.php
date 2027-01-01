@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Ergebnis vom Testen auf Wunsch englisch (cld0008)
     01012027    claude: UDP Datenversand darf leer sein (cld0007)
     01012027    claude: Testen prueft die gewaehlte Leistungsmessung, intern oder Shelly (cld0006)
     01012027    claude: Bezeichnung UDP Datenversand statt Loxone (cld0005)
@@ -159,9 +160,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST')
         }
         antworte(200, ['test' =>
         [
-            'Wärmepumpe' => teste_waermepumpe($neu['pumpe_adresse'], $neu['pumpe_port']),
-            'UDP Datenversand' => teste_loxone($neu['loxone_adresse']), //cld0005
-            $name_strom => $test_strom //cld0006
+            uebersetze_meldung("Wärmepumpe") => teste_waermepumpe($neu['pumpe_adresse'], $neu['pumpe_port']), //cld0008
+            uebersetze_meldung("UDP Datenversand") => teste_loxone($neu['loxone_adresse']), //cld0005 //cld0008
+            uebersetze_meldung($name_strom) => $test_strom //cld0006 //cld0008
         ]]);
     }
     speichere($verbindung_datei, $neu);

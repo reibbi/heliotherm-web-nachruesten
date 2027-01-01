@@ -6,12 +6,13 @@ adresse="$1"
 enthaelt()
 {
     # Erst ganz laden: mit grep -q direkt dahinter bricht curl ab und der Test waere faelschlich rot
-    text=$(curl -fsS -m 25 "$adresse/$1")
+    text=$(curl -fsS -m 25 -b "sprache=${3:-de}" "$adresse/$1")
     grep -qF "$2" <<< "$text" || { echo "FEHLER: $1 enthaelt nicht: $2"; exit 1; }
     echo "ok: $1"
 }
 
 enthaelt "index.php" "Heliotherm Control"
+enthaelt "index.php" "Heating curve" en
 enthaelt "verbindung.php" '"pumpe_port":"4001"'
 enthaelt "messen.php" '"bereit":false'
 enthaelt "verlauf.php?kurven=1" '"kurven"'

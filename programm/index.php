@@ -1,6 +1,13 @@
 <?php
 /*
     History:
+    01012027    claude: Zahnrad neben den Seiten oeffnet die Einstellungen, Werte und Info heisst nur noch Werte (cld0065)
+    01012027    claude: Stil mit eigenen Farben, fuenf Farben waehlen, der Rest wird daraus gerechnet (cld0064)
+    01012027    claude: Sprache in den Einstellungen umschaltbar, Deutsch oder Englisch (cld0063)
+    01012027    claude: Zehn Stile zur Auswahl in den Einstellungen, alle Farben stehen jetzt an einer Stelle (cld0062)
+    01012027    claude: Tasten - und + und alle Pfeile sind rund (cld0061)
+    01012027    claude: Alle Diagramme: abgelesener Wert und gezogener Kurvenpunkt kleiner (cld0060)
+    01012027    claude: Startseite: Tippen auf den Raum Soll oeffnet ein Fenster mit Zifferntasten zum Eingeben (cld0059)
     01012027    claude: Exportieren und Importieren in einem eigenen Fenster, der Knopf dazu steht oben in den Einstellungen (cld0058)
     01012027    claude: Importieren: ein eigenes Fenster fragt, was uebernommen werden soll (cld0057)
     01012027    claude: Version in der Fusszeile (cld0056)
@@ -193,9 +200,21 @@ if($verbindung['durchfluss'] === "0") //cld0040
     $cop_berechnung = "berechnet mit dem Wärmezähler der Pumpe.";
 }
 // ENDE Hinweis //cld0038
+// START Sprache und Stil //cld0062 //cld0063
+$stil = lies_auswahl('stil', $stile);
+$sprache = lies_auswahl('sprache', $sprachen);
+$gebiet = "de-DE"; // wie Zahlen und Datum geschrieben werden
+$komma = ",";
+if($sprache === 'en')
+{
+    $gebiet = "en-GB";
+    $komma = ".";
+    ob_start('uebersetze_seite');
+}
+// ENDE Sprache und Stil //cld0062 //cld0063
 ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="<?php echo $sprache; ?>" data-stil="<?php echo $stil; ?>"> <!-- cld0062 cld0063 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=0.8, minimum-scale=0.5, user-scalable=yes">
@@ -208,18 +227,258 @@ if($verbindung['durchfluss'] === "0") //cld0040
     <!-- ENDE Als App installieren --> <!-- cld0013 -->
     <style>
         /* START Grunddesign */ /* cld0009 */
-        :root 
+        /* START Stile: jeder setzt alle Werte, damit auch die Muster im Auswahlfenster stimmen. Neue auch in $stile eintragen */ /* cld0062 */
+        :root, [data-stil="blau"] 
         { 
             --bg: #0b1220;
             --card: #141d2e;
+            --karte: #141d2e;
             --feld: #1e2a40;
             --linie: #2a3852;
             --primary: #38bdf8;
+            --auf-primary: #06202e;
             --text: #eef2f8;
             --leise: #9aa8bf;
+            --matt: #64748b;
             --ok: #22c55e;
-            --fehler: #dc2626; 
+            --auf-ok: #052e13;
+            --fehler: #dc2626;
+            --fehler-text: #fca5a5;
+            --meldung-ok: #14532d;
+            --meldung-fehler: #991b1b;
+            --werk: #fbbf24;
+            --vergleich: #94a3b8;
+            --warmwasser: #d97706;
+            --rundung: 18px;
+            --rundung-taste: 12px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
         }
+        [data-stil="schwarz"] /* wenig Licht, gut fuer Dauerdisplays */
+        { 
+            --bg: #000000;
+            --card: #0a0a0a;
+            --karte: #000000;
+            --feld: #1c1c1c;
+            --linie: #333333;
+            --primary: #2dd4bf;
+            --auf-primary: #02231f;
+            --text: #f5f5f5;
+            --leise: #a3a3a3;
+            --matt: #737373;
+            --ok: #22c55e;
+            --auf-ok: #052e13;
+            --fehler: #dc2626;
+            --fehler-text: #fca5a5;
+            --meldung-ok: #14532d;
+            --meldung-fehler: #991b1b;
+            --werk: #fbbf24;
+            --vergleich: #a3a3a3;
+            --warmwasser: #d97706;
+            --rundung: 10px;
+            --rundung-taste: 8px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="hell"] 
+        { 
+            --bg: #e6ebf2;
+            --card: #ffffff;
+            --karte: #ffffff;
+            --feld: #e2e8f0;
+            --linie: #cbd5e1;
+            --primary: #2563eb;
+            --auf-primary: #ffffff;
+            --text: #0f172a;
+            --leise: #475569;
+            --matt: #64748b;
+            --ok: #4ade80;
+            --auf-ok: #052e13;
+            --fehler: #dc2626;
+            --fehler-text: #b91c1c;
+            --meldung-ok: #dcfce7;
+            --meldung-fehler: #fee2e2;
+            --werk: #b45309;
+            --vergleich: #64748b;
+            --warmwasser: #d97706;
+            --rundung: 18px;
+            --rundung-taste: 12px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="abend"] 
+        { 
+            --bg: #160d29;
+            --card: #271a45;
+            --karte: linear-gradient(135deg, #2b1b52, #4a1d4f);
+            --feld: #43306e;
+            --linie: #5b4590;
+            --primary: #f0abfc;
+            --auf-primary: #3b0a45;
+            --text: #f8f2ff;
+            --leise: #c4b5e3;
+            --matt: #9d8cc4;
+            --ok: #34d399;
+            --auf-ok: #022c1e;
+            --fehler: #dc2626;
+            --fehler-text: #fca5a5;
+            --meldung-ok: #065f46;
+            --meldung-fehler: #991b1b;
+            --werk: #fbbf24;
+            --vergleich: #c4b5e3;
+            --warmwasser: #e08a1e;
+            --rundung: 26px;
+            --rundung-taste: 20px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="papier"] 
+        { 
+            --bg: #ded1b8;
+            --card: #faf3e3;
+            --karte: #faf3e3;
+            --feld: #ebdfc6;
+            --linie: #cfbf9f;
+            --primary: #00695f;
+            --auf-primary: #ffffff;
+            --text: #33281c;
+            --leise: #6b5a43;
+            --matt: #7a6a52;
+            --ok: #86b36b;
+            --auf-ok: #1a2e0f;
+            --fehler: #b3261e;
+            --fehler-text: #9b1c14;
+            --meldung-ok: #dfeacb;
+            --meldung-fehler: #f6d5cc;
+            --werk: #b45309;
+            --vergleich: #7a6a52;
+            --warmwasser: #b45309;
+            --rundung: 6px;
+            --rundung-taste: 4px;
+            --schrift: Georgia, "Noto Serif", serif; 
+        }
+        [data-stil="wald"] 
+        { 
+            --bg: #0b1710;
+            --card: #15271c;
+            --karte: #15271c;
+            --feld: #22402e;
+            --linie: #335a42;
+            --primary: #bef264;
+            --auf-primary: #1a2e05;
+            --text: #eefbe9;
+            --leise: #a3bfa9;
+            --matt: #78977f;
+            --ok: #34d399;
+            --auf-ok: #022c1e;
+            --fehler: #dc2626;
+            --fehler-text: #fca5a5;
+            --meldung-ok: #14532d;
+            --meldung-fehler: #991b1b;
+            --werk: #fbbf24;
+            --vergleich: #a3bfa9;
+            --warmwasser: #e08a1e;
+            --rundung: 18px;
+            --rundung-taste: 12px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="glut"] /* Akzent ist orange, deshalb Warmwasser hier blau */
+        { 
+            --bg: #140d0a;
+            --card: #261a15;
+            --karte: linear-gradient(160deg, #2c1d17, #1d1310);
+            --feld: #432d23;
+            --linie: #5e4032;
+            --primary: #fb923c;
+            --auf-primary: #2b1204;
+            --text: #fff3ea;
+            --leise: #cdb0a0;
+            --matt: #9c8072;
+            --ok: #4ade80;
+            --auf-ok: #052e13;
+            --fehler: #dc2626;
+            --fehler-text: #fca5a5;
+            --meldung-ok: #14532d;
+            --meldung-fehler: #991b1b;
+            --werk: #fde047;
+            --vergleich: #cdb0a0;
+            --warmwasser: #38bdf8;
+            --rundung: 14px;
+            --rundung-taste: 10px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="rose"] 
+        { 
+            --bg: #f3d9e1;
+            --card: #fff8fa;
+            --karte: #fff8fa;
+            --feld: #f9dce5;
+            --linie: #ecc0ce;
+            --primary: #be185d;
+            --auf-primary: #ffffff;
+            --text: #3f1526;
+            --leise: #7f4a5f;
+            --matt: #8f6273;
+            --ok: #86d3a0;
+            --auf-ok: #0b3019;
+            --fehler: #dc2626;
+            --fehler-text: #b91c1c;
+            --meldung-ok: #dcfce7;
+            --meldung-fehler: #fecaca;
+            --werk: #b45309;
+            --vergleich: #8f6273;
+            --warmwasser: #d97706;
+            --rundung: 24px;
+            --rundung-taste: 18px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="minze"] 
+        { 
+            --bg: #cfe9dc;
+            --card: #f6fdf9;
+            --karte: #f6fdf9;
+            --feld: #d6efe2;
+            --linie: #aedbc4;
+            --primary: #047857;
+            --auf-primary: #ffffff;
+            --text: #0f2f23;
+            --leise: #446b5a;
+            --matt: #5c7f70;
+            --ok: #6ee7a0;
+            --auf-ok: #052e13;
+            --fehler: #dc2626;
+            --fehler-text: #b91c1c;
+            --meldung-ok: #c9f7d8;
+            --meldung-fehler: #fee2e2;
+            --werk: #b45309;
+            --vergleich: #5c7f70;
+            --warmwasser: #d97706;
+            --rundung: 18px;
+            --rundung-taste: 12px;
+            --schrift: system-ui, -apple-system, Roboto, sans-serif; 
+        }
+        [data-stil="retro"] /* wie ein alter gruener Bildschirm */
+        { 
+            --bg: #000000;
+            --card: #051005;
+            --karte: #051005;
+            --feld: #0d260d;
+            --linie: #1f5220;
+            --primary: #7dff7d;
+            --auf-primary: #032103;
+            --text: #b6ffb6;
+            --leise: #6fc56f;
+            --matt: #4f954f;
+            --ok: #39d353;
+            --auf-ok: #021a06;
+            --fehler: #dc2626;
+            --fehler-text: #ff9d9d;
+            --meldung-ok: #0c3f16;
+            --meldung-fehler: #7f1d1d;
+            --werk: #ffd84d;
+            --vergleich: #6fc56f;
+            --warmwasser: #e0a11e;
+            --rundung: 3px;
+            --rundung-taste: 2px;
+            --schrift: "Courier New", "Roboto Mono", monospace; 
+        }
+        /* ENDE Stile */ /* cld0062 */
         body 
         { 
             box-sizing: border-box;
@@ -231,7 +490,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             margin: auto;
             padding: 10px;
             overflow: hidden;
-            font-family: system-ui, -apple-system, Roboto, sans-serif;
+            font-family: var(--schrift);
             background: var(--bg);
             color: var(--text);
             transition: padding 1s ease-in-out;
@@ -251,9 +510,9 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .column-left, .column-right 
         { 
             box-sizing: border-box;
-            background: var(--card);
+            background: var(--karte);
             padding: 16px;
-            border-radius: 18px; 
+            border-radius: var(--rundung); 
         }
         .column-left 
         { 
@@ -321,9 +580,6 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .wert-pfeil 
         { 
-            flex: none;
-            width: 46px;
-            padding: 0;
             font-size: 1.4rem; /* cld0034 */
             color: var(--primary); 
         }
@@ -356,9 +612,62 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .modus-auswahl button.aktiv 
         { 
             background: var(--primary);
-            color: #06202e; 
+            color: var(--auf-primary); 
         }
         /* ENDE Betriebsmodus im Fenster auswaehlen */ /* cld0054 */
+        /* START Wert mit Zifferntasten eingeben */ /* cld0059 */
+        .start-anzeige .haupt-wert .wert-knopf 
+        { 
+            min-height: 0;
+            padding: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            white-space: nowrap; 
+        }
+        .verlauf-fenster.eingabe-fenster 
+        { 
+            max-width: 380px; 
+        }
+        .eingabe-zahl 
+        { 
+            padding: 8px 16px;
+            border: 1px solid var(--linie);
+            border-radius: var(--rundung-taste);
+            background: var(--bg);
+            font-size: 2.4em;
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: right; 
+        }
+        /* Noch nichts getippt: der bisherige Wert steht blass da */
+        .eingabe-zahl.eingabe-alt 
+        { 
+            color: var(--leise); 
+        }
+        .eingabe-hinweis 
+        { 
+            margin: 8px 0 12px 0;
+            color: var(--leise); 
+        }
+        .eingabe-hinweis.eingabe-falsch 
+        { 
+            color: var(--fehler-text);
+            font-weight: 600; 
+        }
+        .eingabe-tasten 
+        { 
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px; 
+        }
+        .eingabe-tasten button 
+        { 
+            min-height: 58px;
+            padding: 0;
+            font-size: 1.5em; 
+        }
+        /* ENDE Wert mit Zifferntasten eingeben */ /* cld0059 */
         .wert-geaendert 
         { 
             color: var(--primary); 
@@ -401,10 +710,6 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             min-width: 8.6em;
             font-size: 1.35em; 
-        }
-        .start-zeilen .modus-zeile .wert-pfeil 
-        { 
-            width: 60px; 
         }
         .start-anzeige .haupt-wert span 
         { 
@@ -498,7 +803,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .active 
         { 
             background: var(--ok);
-            color: #052e13; 
+            color: var(--auf-ok); 
         }
         /* ENDE Zustand */
         /* START Kachel Stoerung */ /* cld0001 */
@@ -528,7 +833,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             min-height: 44px;
             padding: 5px 10px;
             border: none;
-            border-radius: 12px;
+            border-radius: var(--rundung-taste);
             font-family: inherit;
             font-size: 1em;
             background: var(--feld);
@@ -544,11 +849,25 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             filter: brightness(1.25); 
         }
+        /* START Runde Tasten: jede Stelle setzt nur die Groesse --rund */ /* cld0061 */
+        .wert-pfeil, .btn-step 
+        { 
+            --rund: 46px;
+            flex: none;
+            justify-self: center;
+            width: var(--rund);
+            height: var(--rund);
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            line-height: 1; 
+        }
+        /* ENDE Runde Tasten */ /* cld0061 */
         .btn-senden 
         { 
             min-height: 48px;
             background: var(--primary);
-            color: #06202e;
+            color: var(--auf-primary);
             font-size: 1.1em; 
         }
         .befehl-zeile 
@@ -580,9 +899,6 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .btn-step 
         { 
-            flex: none;
-            width: 56px;
-            padding: 0;
             font-size: 1.4rem; /* cld0034 */
             color: var(--primary); /* cld0034 */
         }
@@ -590,8 +906,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
         /* START Weitere Werte */ /* cld0003 */
         .werte-gruppe 
         { 
-            background: var(--card);
-            border-radius: 18px;
+            background: var(--karte);
+            border-radius: var(--rundung);
             padding: 16px;
             margin-bottom: 12px; 
         }
@@ -633,13 +949,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
             display: flex;
             gap: 4px;
             padding: 4px;
-            background: var(--card);
-            border-radius: 16px; 
+            background: var(--karte);
+            border-radius: var(--rundung); 
         }
         .seiten-nav button 
         { 
             padding: 5px 2px; /* cld0011 */
-            font-size: 0.95em; /* cld0011 */
+            font-size: min(0.95em, 3.4vw); /* cld0011 cld0065 */
             background: transparent;
             color: var(--leise); 
         }
@@ -648,6 +964,31 @@ if($verbindung['durchfluss'] === "0") //cld0040
             background: var(--feld);
             color: var(--primary); 
         }
+        /* START Zahnrad */ /* cld0065 */
+        .seiten-nav .nav-zahnrad 
+        { 
+            flex: none;
+            width: clamp(36px, 11vw, 48px); 
+        }
+        .nav-zahnrad svg 
+        { 
+            display: block;
+            width: 26px;
+            height: 26px;
+            margin: auto;
+            fill: none;
+            stroke: currentColor; 
+        }
+        .zahnrad-zaehne 
+        { 
+            stroke-width: 3.4;
+            stroke-dasharray: 3.73; /* Umfang durch 16: 8 Zaehne und 8 Luecken */
+        }
+        .zahnrad-ring 
+        { 
+            stroke-width: 4.4; 
+        }
+        /* ENDE Zahnrad */ /* cld0065 */
         .seiten 
         { 
             flex: 1;
@@ -692,7 +1033,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .kurve-wert 
         { 
-            fill: #f1f5f9;
+            fill: var(--text);
             font-size: 14px;
             font-weight: bold;
             paint-order: stroke;
@@ -701,13 +1042,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .kurve-flaeche 
         { 
-            fill: #38bdf8;
+            fill: var(--primary);
             fill-opacity: 0.12; 
         }
         .kurve-linie 
         { 
             fill: none;
-            stroke: #38bdf8;
+            stroke: var(--primary);
             stroke-width: 3;
             stroke-linejoin: round;
             stroke-linecap: round; 
@@ -715,7 +1056,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .kurve-standard 
         { 
             fill: none;
-            stroke: #94a3b8;
+            stroke: var(--vergleich);
             stroke-width: 1.5;
             stroke-dasharray: 6 4; 
         }
@@ -723,13 +1064,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .kurve-werk 
         { 
             fill: none;
-            stroke: #fbbf24;
+            stroke: var(--werk);
             stroke-width: 1;
             stroke-opacity: 0.8; 
         }
         .kurve-legende .legende-werk 
         { 
-            border-top: 1px solid #fbbf24; 
+            border-top: 1px solid var(--werk); 
         }
         .kurve-erklaerung b 
         { 
@@ -742,7 +1083,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         /* ENDE Kurve vom Werk und Erklaerung */ /* cld0031 */
         .kurve-punkt 
         { 
-            fill: #38bdf8;
+            fill: var(--primary);
             stroke: var(--card);
             stroke-width: 2; 
         }
@@ -766,7 +1107,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .kurve-punkt-aktiv 
         { 
-            fill: white; 
+            fill: var(--text); 
         }
         /* ENDE Punkte ziehen */ /* cld0008 */
         /* START Kurve erst nach Rueckfrage bearbeiten */ /* cld0022 */
@@ -787,8 +1128,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
             gap: 10px;
             padding: 12px 12px 12px 18px;
             border: 1px solid var(--linie);
-            border-radius: 18px;
-            background: var(--card);
+            border-radius: var(--rundung);
+            background: var(--karte);
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
             font-weight: 600;
             white-space: nowrap; 
@@ -810,7 +1151,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         /* ENDE Kurve erst nach Rueckfrage bearbeiten */ /* cld0022 */
         .kurve-zeiger 
         { 
-            stroke: #94a3b8;
+            stroke: var(--vergleich);
             stroke-width: 1; 
         }
         .kurve-legende 
@@ -828,11 +1169,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
             width: 20px;
             margin-right: 6px;
             vertical-align: middle;
-            border-top: 3px solid #38bdf8; 
+            border-top: 3px solid var(--primary); 
         }
         .kurve-legende .legende-standard 
         { 
-            border-top: 2px dashed #94a3b8; 
+            border-top: 2px dashed var(--vergleich); 
         }
         /* ENDE Diagramm Heizkurve */ /* cld0004 */
 
@@ -887,8 +1228,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .regler .btn-step 
         { 
-            grid-area: minus;
-            width: 100%; 
+            grid-area: minus; 
         }
         .regler .btn-step:last-child 
         { 
@@ -903,7 +1243,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         @media (min-width: 769px) 
         { 
             .regler-reihe { grid-template-columns: repeat(4, 1fr); } 
-            .regler, .regler-versatz { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "name name name" "minus wert plus"; } 
+            .regler-versatz { grid-column: auto; grid-template-columns: 1fr 1fr; grid-template-areas: "name name" "wert wert" "minus plus"; } /* cld0061 */
             .regler .regler-wert { font-size: 1.15em; } 
         }
         /* ENDE Regler unter dem Diagramm */ /* cld0033 */
@@ -997,7 +1337,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .auswahl button.aktiv 
         { 
             background: var(--primary);
-            color: #06202e; 
+            color: var(--auf-primary); 
         }
         .zeit-gruppe 
         { 
@@ -1059,7 +1399,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             min-height: 44px;
             padding: 5px 8px;
             border: none;
-            border-radius: 12px;
+            border-radius: var(--rundung-taste);
             font-family: inherit;
             font-size: 1.1em;
             background: var(--feld);
@@ -1101,13 +1441,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .cop-warmwasser 
         { 
-            fill: #d97706;
+            fill: var(--warmwasser);
             fill-opacity: 0.25; 
         }
         .cop-linie 
         { 
             fill: none;
-            stroke: #38bdf8;
+            stroke: var(--primary);
             stroke-width: 1.4; /* cld0051 */
             stroke-linejoin: round;
             stroke-linecap: round; 
@@ -1116,7 +1456,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             height: 10px;
             border: none;
-            background: #d97706;
+            background: var(--warmwasser);
             opacity: 0.5; 
         }
         .cop-zahlen 
@@ -1182,8 +1522,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
             max-width: 760px;
             padding: 16px;
             border: 1px solid var(--linie);
-            border-radius: 18px;
-            background: var(--card);
+            border-radius: var(--rundung);
+            background: var(--karte);
             color: var(--text); 
         }
         .verlauf-fenster::backdrop 
@@ -1272,7 +1612,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             min-height: 44px;
             padding: 0 10px;
             border: none;
-            border-radius: 12px;
+            border-radius: var(--rundung-taste);
             background: var(--feld);
             color: var(--text);
             font: inherit; 
@@ -1309,9 +1649,14 @@ if($verbindung['durchfluss'] === "0") //cld0040
             min-height: 44px;
             font-size: 1em; 
         }
+        .schalter-zeile .sprach-auswahl /* cld0063 */
+        { 
+            width: 210px; 
+        }
         .schalter-zeile .auswahl button.aktiv.aus /* cld0045 */
         { 
-            background: #f59e0b; 
+            background: #f59e0b;
+            color: #0b1220; /* cld0062 */
         }
         .verbindung-felder .schalter-zeile /* cld0046 */
         { 
@@ -1411,7 +1756,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             margin-bottom: 8px;
             padding: 5px 6px 5px 12px;
             border: 1px solid #f59e0b;
-            border-radius: 12px;
+            border-radius: var(--rundung-taste);
             background: rgba(245, 158, 11, 0.15);
             font-size: 0.9em;
             line-height: 1.25; 
@@ -1454,7 +1799,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .verbindung-felder .messen-laeuft 
         { 
             background: #f59e0b;
-            color: var(--bg); 
+            color: #0b1220; 
         }
         #messen-fortschritt 
         { 
@@ -1560,7 +1905,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         /* START Diagramme auf Tag, Woche oder Monat umschalten */ /* cld0029 */
         .cop-balken 
         { 
-            fill: #38bdf8;
+            fill: var(--primary);
             fill-opacity: 0.75; 
         }
         .cop-balken-gewaehlt 
@@ -1571,14 +1916,14 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         .verlauf-spanne 
         { 
-            stroke: #38bdf8;
+            stroke: var(--primary);
             stroke-opacity: 0.3;
             stroke-width: 5;
             stroke-linecap: round; 
         }
         .verlauf-punkt 
         { 
-            fill: #38bdf8; 
+            fill: var(--primary); 
         }
         /* ENDE Diagramme auf Tag, Woche oder Monat umschalten */ /* cld0029 */
         /* START Leistung auf der Startseite */ /* cld0027 */
@@ -1588,6 +1933,101 @@ if($verbindung['durchfluss'] === "0") //cld0040
             line-height: 1.15; 
         }
         /* ENDE Leistung auf der Startseite */ /* cld0027 */
+        /* START Stil auswaehlen */ /* cld0062 */
+        .stil-auswahl 
+        { 
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            padding: 5px; /* Platz fuer den Rahmen der gewaehlten Kachel */
+        }
+        .stil-kachel 
+        { 
+            padding: 10px;
+            border: 2px solid var(--linie);
+            border-radius: var(--rundung);
+            background: var(--karte);
+            color: var(--text);
+            font-family: var(--schrift);
+            text-align: center; 
+        }
+        .stil-kachel[aria-pressed="true"] 
+        { 
+            outline: 3px solid var(--primary);
+            outline-offset: 1px; 
+        }
+        .stil-kachel > * 
+        { 
+            display: block; 
+        }
+        .stil-name 
+        { 
+            color: var(--leise); 
+        }
+        .stil-zahl 
+        { 
+            margin: 4px 0;
+            font-size: 1.7em; 
+        }
+        .stil-kachel .kurve 
+        { 
+            width: 90%; 
+        }
+        .stil-muster 
+        { 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px; 
+        }
+        .stil-muster span 
+        { 
+            flex: none;
+            width: 34px;
+            border-radius: 50%;
+            background: var(--feld);
+            color: var(--primary);
+            font-size: 1.2em;
+            line-height: 34px; 
+        }
+        .stil-muster .status-pill 
+        { 
+            padding: 7px 8px;
+            font-size: 0.8em;
+            font-style: normal; 
+        }
+        /* START Eigene Farben waehlen */ /* cld0064 */
+        .farb-auswahl 
+        { 
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 12px;
+            padding: 12px 5px 5px 5px; 
+        }
+        .farb-auswahl[hidden] 
+        { 
+            display: none; 
+        }
+        .farb-auswahl label 
+        { 
+            margin: 0; 
+        }
+        .farb-auswahl input 
+        { 
+            display: block;
+            margin-top: 4px;
+            padding: 4px;
+            border: 1px solid var(--linie);
+            cursor: pointer; 
+        }
+        .farb-auswahl .detail-info, .farb-auswahl button 
+        { 
+            grid-column: 1 / -1;
+            margin: 0; 
+        }
+        /* ENDE Eigene Farben waehlen */ /* cld0064 */
+        /* ENDE Stil auswaehlen */ /* cld0062 */
         /* START Grosse Ablesewerte und Rueckmeldungen */ /* cld0026 */
         .ablese-kasten 
         { 
@@ -1599,17 +2039,17 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .ablese-gross 
         { 
             fill: var(--text);
-            font-size: 26px;
+            font-size: 19px; /* cld0060 */
             font-weight: 700; 
         }
         .ablese-klein 
         { 
             fill: var(--text);
-            font-size: 13px; 
+            font-size: 11px; /* cld0060 */
         }
         .kurve-wert-aktiv 
         { 
-            font-size: 26px; 
+            font-size: 20px; /* cld0060 */
         }
         .rueckmeldung 
         { 
@@ -1626,7 +2066,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             max-width: min(620px, calc(100% - 24px));
             padding: 18px 24px;
             border: 2px solid var(--primary);
-            border-radius: 18px;
+            border-radius: var(--rundung);
             background: var(--feld);
             box-shadow: 0 8px 40px rgba(0, 0, 0, 0.8);
             font-size: 1.35em;
@@ -1647,12 +2087,12 @@ if($verbindung['durchfluss'] === "0") //cld0040
         .rueckmeldung-ok 
         { 
             border-color: var(--ok);
-            background: #14532d; 
+            background: var(--meldung-ok); 
         }
         .rueckmeldung-fehler 
         { 
-            border-color: #fca5a5;
-            background: #991b1b; 
+            border-color: var(--fehler-text);
+            background: var(--meldung-fehler); 
         }
         .rueckmeldung-wartet .rueckmeldung-zeichen 
         { 
@@ -1681,7 +2121,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             font-size: 0.75em;
             margin-top: 15px;
-            color: #94a3b8;
+            color: var(--vergleich);
             padding: 8px;
             background: transparent;
             border-radius: 6px;
@@ -1710,7 +2150,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         #burn-in-timer 
         {
-            color: #475569;
+            color: var(--matt);
             font-size: 0.9em;
         }
 
@@ -1728,7 +2168,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             margin: -12px 0;
             padding: 12px;
             background: none;
-            color: #475569;
+            color: var(--matt);
             font-size: 0.9em;
             line-height: 1; 
         }
@@ -1760,9 +2200,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
         @media (orientation: landscape) and (max-height: 560px) 
         { 
             body { max-width: none; padding: 6px; } 
-            .rahmen { flex-direction: row; gap: 0; overflow: hidden; background: var(--card); border-radius: 18px; } /* cld0014 */
+            .rahmen { flex-direction: row; gap: 0; overflow: hidden; background: var(--karte); border-radius: var(--rundung); } /* cld0014 */
             .seiten-nav { flex-direction: column; width: 96px; box-sizing: border-box; background: none; border-radius: 0; border-right: 1px solid var(--linie); } /* cld0014 */
             .seiten-nav button { flex: 1; min-height: 0; font-size: 0.85em; } 
+            .seiten-nav .nav-zahnrad { flex: 1; width: 100%; } /* cld0065 */
             .main-layout { flex-direction: row; gap: 0; height: 100%; } 
             .column-left, .column-right { flex: 1; width: auto; min-width: 0; height: 100%; padding: 10px 14px; background: none; border-radius: 0; } /* cld0014 */
             .column-right { border-left: 1px solid var(--linie); } /* cld0014 */
@@ -1770,7 +2211,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
             h2, h3 { margin-bottom: 6px; font-size: 0.95em; } 
             input, button, .btn-senden, .zeit-fenster select { min-height: 36px; font-size: 0.95em; } 
-            .btn-step { width: 48px; } /* cld0034 */
+            .btn-step { --rund: 40px; } /* cld0034 cld0061 */
             .control-group { margin-bottom: 5px; padding-bottom: 5px; } 
             .befehl-zeile { margin-bottom: 5px; } 
             .detail-info { margin-top: 4px; font-size: 0.75em; } 
@@ -1794,12 +2235,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .haupt-wert .kurve { height: clamp(10px, calc((100vh - 330px) * 0.2), 26px); margin-top: 1px; } /* cld0050 */
             .start-anzeige .haupt-wert .einheit { font-size: 0.48em; } /* cld0035 */
             .start-anzeige .haupt-wert.haupt-aussen .einheit { font-size: 0.4em; } /* cld0052 */
-            .wert-pfeil { width: clamp(34px, 4.3vw, 52px); min-height: clamp(34px, 11.5vh, 58px); } /* cld0032 */
+            .wert-pfeil { --rund: clamp(34px, min(4.6vw, 11.5vh), 54px); } /* cld0032 cld0061 */
             .start-anzeige .haupt-wert > div { line-height: max(clamp(34px, 11.5vh, 58px), 1.2em); } /* cld0032 */
             .start-zeilen { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } /* cld0032 */
             .start-zeilen .modus-zeile { grid-column: 1 / span 2; padding: 2px 4px; } /* cld0032 */
             .start-zeilen .modus-zeile span { position: absolute; left: 4px; } /* cld0032 */
-            .start-zeilen .wert-pfeil, .start-zeilen .modus-zeile .wert-pfeil { width: clamp(42px, 6vw, 72px); } /* cld0032 */
             .start-zeilen .zeile { min-height: 0; padding: 2px 4px; font-size: clamp(15px, min(4.6vh, 1.95vw), 22px); } /* cld0032 */
             #start-leistung { font-size: clamp(20px, calc((100dvh - 300px) * 0.2), 36px); } /* cld0027 */
             .zustaende { margin-top: 9px; } 
@@ -1820,15 +2260,15 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .regler-spalten > h3 { display: none; } 
             .regler-wert { font-size: 1.15em; white-space: nowrap; } 
             .regler-reihe { grid-template-columns: repeat(4, 1fr); gap: 0 clamp(8px, 1.4vw, 18px); margin-top: 6px; padding-top: 6px; } /* cld0033 */
-            .regler, .regler-versatz { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); grid-template-areas: "name name name" "minus wert plus"; gap: 3px; } /* cld0033 */
+            .regler, .regler-versatz { grid-column: auto; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "name name name" "minus wert plus"; gap: 3px; } /* cld0033 cld0061 */
             .regler > span { font-size: 0.8em; } /* cld0033 */
             .regler .regler-wert { font-size: clamp(14px, 1.5vw, 20px); } /* cld0033 */
-            .regler .btn-step { min-height: clamp(34px, 10vh, 48px); } /* cld0033 */
-            /* Schmale Handys: Tasten unter dem Wert, sonst werden sie zu klein zum Treffen */ /* cld0034 */
-            @media (max-width: 1050px) 
+            .regler .btn-step { --rund: clamp(34px, 10vh, 46px); } /* cld0033 cld0061 */
+            /* Tasten unter dem Wert, runde haben erst auf sehr breiten Schirmen daneben Platz */ /* cld0034 cld0061 */
+            @media (max-width: 1400px) 
             { 
                 .regler, .regler-versatz { grid-template-columns: 1fr 1fr; grid-template-areas: "name name" "wert wert" "minus plus"; gap: 1px 4px; } 
-                .regler .btn-step { min-height: 34px; } 
+                .regler .btn-step { --rund: clamp(34px, 9vh, 46px); } /* cld0061 */
             }
             #standard-info { display: none; } /* steht als gestrichelte Linie im Diagramm */
             .kurve-tasten { gap: 5px; margin-top: 5px; } 
@@ -1862,7 +2302,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
             /* Freie Hoehe auf die Abstaende verteilen, auf ganz niedrigen Schirmen bleibt es eng */ /* cld0018 */
             .zeiten-spalten, #absenk-kasten { --luft: clamp(0px, calc((100dvh - 370px) * 0.085), 10px); --taste: clamp(36px, calc(36px + (100dvh - 350px) * 0.26), 62px); } /* cld0018 */
-            .zeiten-spalten .auswahl button, .zeiten-spalten .zeit-fenster select, .zeiten-spalten .zeit-fenster button, #zeit-neu, #zeit-senden, #absenk-kasten button { min-height: var(--taste); } /* cld0018 */
+            .zeiten-spalten .auswahl button, .zeiten-spalten .zeit-fenster select, .zeiten-spalten .zeit-fenster button, #zeit-neu, #zeit-senden, #absenk-senden { min-height: var(--taste); } /* cld0018 */
+            #absenk-kasten .btn-step { --rund: min(var(--taste), 54px); } /* cld0061 */
             .zeiten-spalten h2, #absenk-kasten h3 { margin-bottom: calc(6px + var(--luft)); } /* cld0018 */
             .zeiten-spalten label, #absenk-kasten label { margin-bottom: calc(3px + var(--luft) / 2); } /* cld0018 */
             .zeiten-spalten .auswahl, .zeiten-spalten .zeit-fenster { margin-bottom: calc(5px + var(--luft)); } /* cld0018 */
@@ -1879,13 +2320,19 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .zeitraum-zeile { display: flex; align-items: center; gap: min(10px, 1vw); } /* cld0029 */
             .zeitraum-zeile .auswahl { flex: none; width: 22vw; max-width: 220px; margin: 0; } /* cld0029 */
             .zeitraum-zeile .stepper { flex: 1; min-width: 0; } /* cld0029 */
-            .zeitraum-zeile .btn-step { width: clamp(34px, 4vw, 48px); } /* cld0029 */
+            .zeitraum-zeile .btn-step { --rund: clamp(34px, 4vw, 46px); } /* cld0029 cld0061 */
             .zeitraum-zeile .cop-tag { min-width: 0; font-size: 0.9em; line-height: 1.15; } /* cld0029 */
 
             /* Graph fuellt den ganzen Schirm */ /* cld0024 */
             .verlauf-fenster { max-width: none; height: calc(100dvh - 12px); max-height: none; width: calc(100% - 12px); margin: auto; padding: 10px 14px; } /* cld0024 */
             .verlauf-fenster[open] { display: flex; flex-direction: column; } /* cld0024 */
             .verlauf-fenster.messung-frage { height: fit-content; max-width: 560px; padding: 16px; } /* cld0042 */
+            #stil-fenster { height: fit-content; max-height: calc(100dvh - 12px); } /* cld0062 */
+            /* Zahl links, Tasten rechts, sonst reicht die Hoehe nicht */ /* cld0059 */
+            .verlauf-fenster.eingabe-fenster { height: fit-content; max-width: 640px; } /* cld0059 */
+            .eingabe-inhalt { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; } /* cld0059 */
+            .eingabe-tasten { gap: 7px; } /* cld0059 */
+            .eingabe-tasten button { min-height: clamp(44px, 15vh, 64px); } /* cld0059 */
             .messung-balken { margin-bottom: 5px; padding: 2px 4px 2px 12px; } /* cld0042 */
             .messung-balken button { min-height: 28px; } /* cld0042 */
             /* Niedrige Handys: solange der Balken da ist, macht die Fusszeile Platz */ /* cld0042 */
@@ -1894,7 +2341,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 .messung-balken { font-size: 0.8em; } 
                 .messung-balken button { min-height: 24px; } 
                 .messung-balken:not([hidden]) ~ .rahmen .footer { display: none; } 
-                .messung-balken:not([hidden]) ~ .rahmen .wert-pfeil { min-height: 28px; } 
+                .messung-balken:not([hidden]) ~ .rahmen .wert-pfeil { --rund: 30px; } /* cld0061 */
                 .messung-balken:not([hidden]) ~ .rahmen .haupt-wert { padding-bottom: 2px; } 
             }
             .verlauf-kopf { margin-bottom: 4px; } /* cld0024 */
@@ -1903,6 +2350,95 @@ if($verbindung['durchfluss'] === "0") //cld0040
         }
         /* ENDE Handy im Querformat */ /* cld0012 */
     </style>
+    <!-- START Eigene Farben, schon hier im Kopf, damit die Seite nicht zuerst im Standard aufblitzt --> <!-- cld0064 -->
+    <style id="eigener-stil"></style>
+    <script>
+        const eigene_namen = ['bg', 'card', 'feld', 'primary', 'text'];
+        const farben_standard = ['#0b1220', '#141d2e', '#1e2a40', '#38bdf8', '#eef2f8'];
+
+        // '#rrggbb' in drei Zahlen von 0 bis 255
+        function farb_teile(farbe)
+        {
+            return [1, 3, 5].map(stelle => parseInt(farbe.slice(stelle, stelle + 2), 16));
+        }
+
+        // anteil 0 = nur erste, 1 = nur zweite Farbe
+        function mische_farben(erste, zweite, anteil)
+        {
+            const ziel = farb_teile(zweite);
+            return '#' + farb_teile(erste).map((teil, i) =>
+            {
+                return Math.round(teil + (ziel[i] - teil) * anteil).toString(16).padStart(2, '0');
+            }).join('');
+        }
+
+        // Helligkeit fuer das Auge von 0 bis 1, Rechnung nach WCAG
+        function farb_helligkeit(farbe)
+        {
+            const licht = farb_teile(farbe).map(teil =>
+            {
+                const anteil = teil / 255;
+                if(anteil <= 0.04045)
+                {
+                    return anteil / 12.92;
+                }
+                return Math.pow((anteil + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * licht[0] + 0.7152 * licht[1] + 0.0722 * licht[2];
+        }
+
+        // 1 = gleich, 21 = Schwarz auf Weiss
+        function farb_kontrast(erste, zweite)
+        {
+            const hell = Math.max(farb_helligkeit(erste), farb_helligkeit(zweite));
+            const dunkel = Math.min(farb_helligkeit(erste), farb_helligkeit(zweite));
+            return (hell + 0.05) / (dunkel + 0.05);
+        }
+
+        // name = farben oder farben_anfang. null, wenn noch keine gemerkt sind
+        function lies_farben(name)
+        {
+            const eintrag = document.cookie.split('; ').find(teil => teil.startsWith(name + '='));
+            if(eintrag === undefined)
+            {
+                return null;
+            }
+            const farben = eintrag.slice(name.length + 1);
+            if(!/^[0-9a-f]{6}(-[0-9a-f]{6}){4}$/.test(farben))
+            {
+                return null;
+            }
+            return farben.split('-').map(farbe => '#' + farbe);
+        }
+
+        function setze_eigene_farben(farben)
+        {
+            const [bg, card, feld, primary, text] = farben;
+            const leise = mische_farben(text, card, 0.35);
+            const werte =
+            {
+                'bg': bg, 'card': card, 'karte': card, 'feld': feld, 'primary': primary, 'text': text,
+                'linie': mische_farben(card, text, 0.18), 'leise': leise, 'vergleich': leise, 'matt': mische_farben(text, card, 0.5),
+                'auf-primary': '#ffffff', 'ok': '#22c55e', 'auf-ok': '#052e13', 'fehler': '#dc2626', 'warmwasser': '#d97706',
+                'fehler-text': '#fca5a5', 'meldung-ok': '#14532d', 'meldung-fehler': '#991b1b', 'werk': '#fbbf24',
+                'rundung': '18px', 'rundung-taste': '12px', 'schrift': 'system-ui, -apple-system, Roboto, sans-serif'
+            };
+            if(farb_kontrast('#0b1220', primary) > farb_kontrast('#ffffff', primary))
+            {
+                werte['auf-primary'] = '#0b1220';
+            }
+            // Auf hellen Flaechen waeren diese Farben nicht zu lesen
+            if(farb_helligkeit(card) > 0.3)
+            {
+                Object.assign(werte, { 'fehler-text': '#b91c1c', 'meldung-ok': '#dcfce7', 'meldung-fehler': '#fee2e2', 'werk': '#b45309' });
+            }
+            const zeilen = Object.keys(werte).map(name => '--' + name + ': ' + werte[name] + ';');
+            document.getElementById('eigener-stil').textContent = '[data-stil=eigen] { ' + zeilen.join(' ') + ' }';
+        }
+
+        setze_eigene_farben(lies_farben('farben') || farben_standard);
+    </script>
+    <!-- ENDE Eigene Farben --> <!-- cld0064 -->
 </head>
 <body>
     <div id="burn-in-cleaner"></div>
@@ -1981,7 +2517,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             </ul>
 
             <h3>4. Diese Seite einstellen</h3>
-            <p>Unter „Werte und Info“ auf „Einstellungen“ tippen:</p>
+            <p>Auf das Zahnrad tippen, dort sind die Einstellungen:</p> <!-- cld0065 -->
             <ul>
                 <li><b>Wärmepumpe:</b> IP oder Name des Wandlers, Port 4001</li>
                 <li><b>UDP Datenversand:</b> IP oder Name und Port des Systems, das die Werte empfängt, zum Beispiel der Miniserver von Loxone. Leer lassen, wenn nichts versendet werden soll</li> <!-- cld0047 -->
@@ -1995,7 +2531,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             <p><b>Abfrage ausschalten:</b> zum Beispiel, wenn der Techniker an der Schnittstelle arbeitet oder ein anderes Gerät die Wärmepumpe abfragt. Es darf immer nur eines abfragen.</p> <!-- cld0045 -->
 
             <h3 id="info-durchfluss">5. Durchfluss messen</h3> <!-- cld0038 cld0041 -->
-            <p>Nur nötig, wenn „Wärme Heizung“ auf „Werte und Info“ nicht steigt, obwohl der Verdichter läuft. Steigt der Wert, in den Einstellungen „Pumpe zählt“ wählen. Den Strom muss für den COP trotzdem ein Shelly oder ein Zähler in der Wärmepumpe messen.</p> <!-- cld0046 -->
+            <p>Nur nötig, wenn „Wärme Heizung“ auf der Seite „Werte“ nicht steigt, obwohl der Verdichter läuft. Steigt der Wert, in den Einstellungen „Pumpe zählt“ wählen. Den Strom muss für den COP trotzdem ein Shelly oder ein Zähler in der Wärmepumpe messen.</p> <!-- cld0046 -->
             <h4>Durchfluss bestimmen</h4>
             <p>Alle Heizkreise öffnen, die Heizkreispumpe läuft wie immer.</p>
             <ul>
@@ -2019,9 +2555,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
             <h3>6. Bedienen</h3>
             <ul>
-                <li><b>Start:</b> mit − und + ändern, den Betriebsmodus mit den Pfeilen oder durch Antippen. Gesendet wird 3 Sekunden nach dem letzten Tippen</li> <!-- cld0054 -->
+                <li><b>Start:</b> mit − und + ändern, den Betriebsmodus mit den Pfeilen. Raum Soll und Betriebsmodus gehen auch durch Antippen. Gesendet wird 3 Sekunden nach dem letzten Tippen</li> <!-- cld0054 cld0059 -->
                 <li><b>Verlauf:</b> Werte mit einer kleinen Kurve antippen. Sie zeigt die letzten 24 Stunden, beim COP den heutigen Tag</li> <!-- cld0050 -->
                 <li><b>Heizkurve und Zeiten:</b> erst ändern, dann „Senden“</li>
+                <li><b>Stil und Sprache:</b> in den Einstellungen, jedes Gerät merkt sich seine eigenen</li> <!-- cld0062 cld0063 -->
                 <li><b>COP:</b> braucht eine Leistungsmessung und erscheint erst, wenn etwas berechnet ist</li>
             </ul>
 
@@ -2087,6 +2624,28 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 </div>
             </div>
             <!-- ENDE Abfrage ein- und ausschalten --> <!-- cld0045 -->
+            <!-- START Sprache und Stil, gelten sofort und nur auf diesem Geraet --> <!-- cld0062 cld0063 -->
+            <div class="schalter-zeile">
+                <div>
+                    <b lang="de">Sprache / Language</b>
+                    <div class="detail-info">Gilt nur auf diesem Gerät.</div>
+                </div>
+                <div class="auswahl sprach-auswahl">
+                    <?php foreach($sprachen as $name => $text): ?>
+                    <button type="button" class="<?php echo $name === $sprache ? "aktiv" : ""; ?>" onclick="waehle_sprache('<?php echo $name; ?>')" aria-pressed="<?php echo $name === $sprache ? "true" : "false"; ?>"><?php echo $text; ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div class="schalter-zeile">
+                <div>
+                    <b>Stil</b>
+                    <div class="detail-info">Farben und Schrift der Seite, gilt nur auf diesem Gerät.</div>
+                </div>
+                <div class="auswahl">
+                    <button type="button" id="stil-knopf" onclick="oeffne_stil()" aria-haspopup="dialog"><?php echo $stile[$stil]; ?></button>
+                </div>
+            </div>
+            <!-- ENDE Sprache und Stil --> <!-- cld0062 cld0063 -->
             <div class="verbindung-felder">
                 <div>
                     <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
@@ -2164,6 +2723,38 @@ if($verbindung['durchfluss'] === "0") //cld0040
         </div>
     </dialog>
     <!-- ENDE Adressen und Ports --> <!-- cld0036 -->
+    <!-- START Stil auswaehlen, jede Kachel zeigt ihre eigenen Farben --> <!-- cld0062 -->
+    <dialog id="stil-fenster" class="verlauf-fenster" aria-labelledby="stil-titel">
+        <div class="verlauf-kopf">
+            <h2 id="stil-titel">Stil</h2>
+            <button type="button" onclick="schliesse_fenster('stil-fenster')">Schließen</button>
+        </div>
+        <div class="fenster-inhalt"> <!-- cld0064 -->
+        <div class="stil-auswahl">
+            <?php foreach($stile as $name => $text): ?>
+            <button type="button" class="stil-kachel" data-stil="<?php echo $name; ?>" onclick="waehle_stil('<?php echo $name; ?>')" aria-pressed="<?php echo $name === $stil ? "true" : "false"; ?>">
+                <span class="stil-name"><?php echo $text; ?></span>
+                <b class="stil-zahl">21<?php echo $komma; ?>5<i class="einheit"> °C</i></b>
+                <svg class="kurve" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon class="kurve-flaeche" points="0,40 0,28 20,32 40,18 60,8 80,20 100,14 100,40"/>
+                    <polyline class="kurve-linie" points="0,28 20,32 40,18 60,8 80,20 100,14"/>
+                </svg>
+                <span class="stil-muster" aria-hidden="true"><span>−</span><i class="status-pill active">AKTIV</i><span>+</span></span>
+            </button>
+            <?php endforeach; ?>
+        </div>
+        <!-- START Eigene Farben waehlen --> <!-- cld0064 -->
+        <div id="farb-auswahl" class="farb-auswahl" hidden>
+            <?php foreach(['bg' => "Hintergrund", 'card' => "Flächen", 'feld' => "Tasten", 'primary' => "Akzent", 'text' => "Schrift"] as $name => $text): ?>
+            <label><?php echo $text; ?><input type="color" id="farbe-<?php echo $name; ?>" oninput="aendere_farben()"></label>
+            <?php endforeach; ?>
+            <div id="farb-hinweis" class="detail-info" role="status"></div>
+            <button type="button" onclick="beginne_farben()">Farben zurücksetzen</button>
+        </div>
+        <!-- ENDE Eigene Farben waehlen --> <!-- cld0064 -->
+        </div>
+    </dialog>
+    <!-- ENDE Stil auswaehlen --> <!-- cld0062 -->
     <!-- START Exportieren und importieren --> <!-- cld0053 cld0058 -->
     <dialog id="sicherung-fenster" class="verlauf-fenster" aria-labelledby="sicherung-titel">
         <div class="verlauf-kopf">
@@ -2243,6 +2834,27 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <div id="modus-auswahl" class="modus-auswahl fenster-inhalt"></div>
     </dialog>
     <!-- ENDE Betriebsmodus auswaehlen --> <!-- cld0054 -->
+    <!-- START Wert mit Zifferntasten eingeben --> <!-- cld0059 -->
+    <dialog id="eingabe-fenster" class="verlauf-fenster eingabe-fenster" aria-labelledby="eingabe-titel">
+        <div class="verlauf-kopf">
+            <h2 id="eingabe-titel">Wert eingeben</h2>
+            <button type="button" onclick="schliesse_fenster('eingabe-fenster')">Schließen</button>
+        </div>
+        <div class="eingabe-inhalt">
+            <div>
+                <div id="eingabe-zahl" class="eingabe-zahl" role="status"></div>
+                <div id="eingabe-hinweis" class="eingabe-hinweis" role="status"></div>
+                <button type="button" class="btn-senden" onclick="uebernehme_eingabe()" autofocus>Übernehmen</button>
+            </div>
+            <div id="eingabe-tasten" class="eingabe-tasten">
+                <?php foreach(['7', '8', '9', '4', '5', '6', '1', '2', '3', $komma, '0'] as $taste): ?>
+                <button type="button" onclick="tippe_eingabe('<?php echo $taste; ?>')"><?php echo $taste; ?></button>
+                <?php endforeach; ?>
+                <button type="button" onclick="tippe_eingabe('weg')" aria-label="Letzte Ziffer löschen">⌫</button>
+            </div>
+        </div>
+    </dialog>
+    <!-- ENDE Wert mit Zifferntasten eingeben --> <!-- cld0059 -->
     <!-- START Verlauf als Graph --> <!-- cld0024 -->
     <dialog id="verlauf-fenster" class="verlauf-fenster" aria-labelledby="verlauf-titel">
         <div class="verlauf-kopf">
@@ -2297,7 +2909,13 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <button type="button" onclick="zeige_seite(1)">Heizkurve</button>
         <button type="button" onclick="zeige_seite(2)">Zeiten</button> <!-- cld0010 -->
         <button type="button" onclick="zeige_seite(3)" id="cop-knopf" hidden>COP</button> <!-- cld0011 cld0040 -->
-        <button type="button" onclick="zeige_seite(4)">Werte und Info</button> <!-- cld0011 cld0036 -->
+        <button type="button" onclick="zeige_seite(4)">Werte</button> <!-- cld0011 cld0036 cld0065 -->
+        <button type="button" class="nav-zahnrad" onclick="oeffne_verbindung()" aria-label="Einstellungen"> <!-- cld0065 -->
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="zahnrad-zaehne" cx="12" cy="12" r="9.5"/>
+                <circle class="zahnrad-ring" cx="12" cy="12" r="6"/>
+            </svg>
+        </button>
     </nav>
     <div class="seiten" id="seiten">
     <section class="seite">
@@ -2310,7 +2928,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <div class="haupt-wert wert-aendern"><span>Raum Soll</span>
                     <div>
                         <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', -1)" aria-label="Raum Soll kleiner">−</button> <!-- cld0034 -->
-                        <div><b id="start-wert-hkrsoll">--</b><i class="einheit"> °C</i></div>
+                        <div><button type="button" class="wert-knopf" onclick="oeffne_eingabe('hkrsoll')" aria-haspopup="dialog"><b id="start-wert-hkrsoll">--</b><i class="einheit"> °C</i></button></div> <!-- cld0059 -->
                         <button type="button" class="wert-pfeil" onclick="aendere_start('hkrsoll', 1)" aria-label="Raum Soll größer">+</button> <!-- cld0034 -->
                     </div>
                 </div>
@@ -2600,7 +3218,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
     </div>
     </div>
     <script>
-        const cop_berechnung = <?php echo json_encode($cop_berechnung); ?>; //cld0038
+        const cop_berechnung = <?php echo json_encode($cop_berechnung, JSON_UNESCAPED_UNICODE); ?>; //cld0038 //cld0063
         let cop_eingerichtet = <?php echo json_encode($cop_eingerichtet); ?>; //cld0040 //cld0053
         const modusNamen = { 0: "Wärmepumpe Aus", 1: "Automatik", 2: "Kühlbetrieb", 3: "Sommerbetrieb", 4: "Dauerbetrieb", 5: "Absenkbetrieb", 6: "Urlaub", 7: "Partymodus" };
         // START Drei Seiten zum Wischen //cld0005
@@ -2801,6 +3419,128 @@ if($verbindung['durchfluss'] === "0") //cld0040
             document.getElementById('verbindung-senden').disabled = false;
             lade_messung(); //cld0039
         }
+
+        // START Sprache und Stil, beides merkt sich nur dieses Geraet //cld0062 //cld0063
+        const gebiet = <?php echo json_encode($gebiet); ?>;
+        const komma = <?php echo json_encode($komma); ?>;
+
+        function merke_auswahl(name, wert)
+        {
+            document.cookie = name + '=' + wert + '; max-age=34560000; SameSite=Lax'; // 400 Tage, laenger erlaubt kein Browser
+        }
+
+        // Die Texte setzt der Server ein, deshalb neu laden
+        function waehle_sprache(sprache)
+        {
+            merke_auswahl('sprache', sprache);
+            location.reload();
+        }
+
+        function oeffne_stil()
+        {
+            document.getElementById('stil-fenster').showModal();
+        }
+
+        function waehle_stil(stil)
+        {
+            // Beim ersten Mal mit den Farben beginnen, die gerade zu sehen sind //cld0064
+            if(stil === 'eigen' && lies_farben('farben') === null)
+            {
+                const jetzt = getComputedStyle(document.documentElement);
+                const farben = eigene_namen.map(name => jetzt.getPropertyValue('--' + name).trim());
+                merke_auswahl('farben_anfang', farben_text(farben)); // dorthin geht es beim Zuruecksetzen
+                merke_farben(farben);
+            }
+            merke_auswahl('stil', stil);
+            zeige_stil(stil);
+            zeige_farben(stil); //cld0064
+        }
+
+        // START Eigene Farben waehlen //cld0064
+        function farben_text(farben)
+        {
+            return farben.map(farbe => farbe.slice(1)).join('-');
+        }
+
+        function merke_farben(farben)
+        {
+            merke_auswahl('farben', farben_text(farben));
+            setze_eigene_farben(farben);
+        }
+
+        function zeige_farben(stil)
+        {
+            const auswahl = document.getElementById('farb-auswahl');
+            auswahl.hidden = (stil !== 'eigen');
+            if(auswahl.hidden)
+            {
+                return;
+            }
+            const farben = lies_farben('farben') || farben_standard;
+            eigene_namen.forEach((name, i) => document.getElementById('farbe-' + name).value = farben[i]);
+            zeige_farb_hinweis(farben);
+            auswahl.scrollIntoView({ block: 'nearest' });
+        }
+
+        function zeige_farb_hinweis(farben)
+        {
+            const [bg, card, feld, primary, text] = farben;
+            let hinweis = "Linien und blasse Schrift werden daraus gemischt.";
+            if(farb_kontrast(text, card) < 4.5 || farb_kontrast(text, feld) < 3)
+            {
+                hinweis = "⚠ Die Schrift ist auf Flächen oder Tasten schlecht zu lesen.";
+            }
+            else if(farb_kontrast(primary, feld) < 2.5)
+            {
+                hinweis = "⚠ Der Akzent ist auf den Tasten kaum zu sehen.";
+            }
+            document.getElementById('farb-hinweis').innerText = hinweis;
+        }
+
+        function aendere_farben()
+        {
+            const farben = eigene_namen.map(name => document.getElementById('farbe-' + name).value);
+            merke_farben(farben);
+            zeige_farb_hinweis(farben);
+            zeige_stil('eigen');
+        }
+
+        function beginne_farben()
+        {
+            merke_farben(lies_farben('farben_anfang') || farben_standard);
+            waehle_stil('eigen');
+        }
+        // ENDE Eigene Farben waehlen //cld0064
+
+        function zeige_stil(stil)
+        {
+            document.documentElement.dataset.stil = stil;
+            document.querySelectorAll('.stil-kachel').forEach(kachel =>
+            {
+                const gewaehlt = (kachel.dataset.stil === stil);
+                kachel.setAttribute('aria-pressed', gewaehlt);
+                if(gewaehlt)
+                {
+                    document.getElementById('stil-knopf').innerText = kachel.querySelector('.stil-name').innerText;
+                }
+            });
+            // Leiste oben am Handy in der gleichen Farbe
+            const farbe = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+            document.querySelector('meta[name="theme-color"]').content = farbe;
+        }
+
+        // Bei jedem Oeffnen verlaengern, sonst ist die Auswahl nach 400 Tagen weg
+        merke_auswahl('sprache', document.documentElement.lang);
+        ['farben', 'farben_anfang'].forEach(name => //cld0064
+        {
+            const farben = lies_farben(name);
+            if(farben !== null)
+            {
+                merke_auswahl(name, farben_text(farben));
+            }
+        });
+        waehle_stil(document.documentElement.dataset.stil);
+        // ENDE Sprache und Stil //cld0062 //cld0063
 
         function oeffne_verbindung()
         {
@@ -3045,7 +3785,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             if(messen_ergebnis !== null)
             {
                 document.getElementById('messen-werte').innerText = "✅ " + messen_ergebnis.zeit + ": Vorlauf " + zahl_text(messen_ergebnis.vorlauf)
-                    + " °C, Rücklauf " + zahl_text(messen_ergebnis.ruecklauf) + " °C, Unterschied " + messen_ergebnis.unterschied.toFixed(2).replace('.', ',')
+                    + " °C, Rücklauf " + zahl_text(messen_ergebnis.ruecklauf) + " °C, Unterschied " + messen_ergebnis.unterschied.toFixed(2).replace('.', komma) //cld0063
                     + " °C, außen " + zahl_text(messen_ergebnis.aussen) + " °C, Strom " + messen_ergebnis.watt + " W";
             }
             pruefe_durchfluss(); //cld0041
@@ -3360,7 +4100,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function zahl_text(zahl)
         {
-            return zahl.toFixed(1).replace('.', ',').replace('-', '−');
+            return zahl.toFixed(1).replace('.', komma).replace('-', '−'); //cld0063
         }
 
         // Zahlen der Pumpe einheitlich mit Komma, gemessene Temperaturen immer mit einer Stelle //cld0014
@@ -3375,7 +4115,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 return zahl_text(zahl);
             }
-            return String(wert).replace('.', ',').replace('-', '−');
+            return String(wert).replace('.', komma).replace('-', '−'); //cld0063
         }
 
         function svg_teil(art, eigenschaften, text, ziel = 'kurve-zeichnung') //cld0011
@@ -3396,11 +4136,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
         // START Abgelesenen Wert gross neben den Finger schreiben, gemeinsam fuer alle Diagramme //cld0026
         function zeichne_ablesewert(ziel, masse, x, y, gross, klein)
         {
-            const kasten = svg_teil('rect', { class: 'ablese-kasten', rx: 10 }, undefined, ziel);
+            const kasten = svg_teil('rect', { class: 'ablese-kasten', rx: 8 }, undefined, ziel); //cld0060
             const text_gross = svg_teil('text', { class: 'ablese-gross' }, gross, ziel);
             const text_klein = svg_teil('text', { class: 'ablese-klein' }, klein, ziel);
-            const breite = Math.max(text_gross.getBBox().width, text_klein.getBBox().width) + 24;
-            const hoehe = 58;
+            const breite = Math.max(text_gross.getBBox().width, text_klein.getBBox().width) + 20; //cld0060
+            const hoehe = 44; //cld0060
 
             // Rechts vom Finger, am rechten Rand links davon
             let links = x + 14;
@@ -3420,8 +4160,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
             const setze = (teil, werte) => Object.keys(werte).forEach(name => teil.setAttribute(name, werte[name]));
             setze(kasten, { x: links, y: oben, width: breite, height: hoehe });
-            setze(text_gross, { x: links + 12, y: oben + 29 });
-            setze(text_klein, { x: links + 12, y: oben + 48 });
+            setze(text_gross, { x: links + 10, y: oben + 21 }); //cld0060
+            setze(text_klein, { x: links + 10, y: oben + 36 }); //cld0060
         }
         // ENDE Abgelesenen Wert gross neben den Finger schreiben //cld0026
 
@@ -4098,7 +4838,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 return zahl_text(wert);
             }
-            return wert.toLocaleString('de-DE');
+            return wert.toLocaleString(gebiet);
         }
 
         function start_liste(werte)
@@ -4219,6 +4959,104 @@ if($verbindung['durchfluss'] === "0") //cld0040
             setze_start('modus', nummer);
         }
         // ENDE Betriebsmodus im Fenster auswaehlen //cld0054
+
+        // START Wert mit Zifferntasten eingeben //cld0059
+        let eingabe_feld = null; // Name aus start_felder
+        let eingabe_text = "";   // leer = noch nichts getippt
+
+        function oeffne_eingabe(feld)
+        {
+            if(isNaN(start_ziel(feld)))
+            {
+                start_meldung("Es sind noch keine Werte der Wärmepumpe da.");
+                return;
+            }
+            eingabe_feld = feld;
+            eingabe_text = "";
+            document.getElementById('eingabe-titel').innerText = start_felder[feld].titel;
+            zeige_eingabe();
+            document.getElementById('eingabe-fenster').showModal();
+        }
+
+        function zeige_eingabe()
+        {
+            const art = start_felder[eingabe_feld];
+            const anzeige = document.getElementById('eingabe-zahl');
+            let text = eingabe_text;
+            if(text === "")
+            {
+                text = start_text(eingabe_feld, start_ziel(eingabe_feld));
+            }
+            anzeige.innerText = text + " °C";
+            anzeige.classList.toggle('eingabe-alt', eingabe_text === "");
+
+            const hinweis = document.getElementById('eingabe-hinweis');
+            hinweis.innerText = "Erlaubt: " + art.min + " bis " + art.max + " °C";
+            hinweis.classList.remove('eingabe-falsch');
+        }
+
+        function tippe_eingabe(taste)
+        {
+            let neu = eingabe_text + taste;
+            if(taste === 'weg')
+            {
+                neu = eingabe_text.slice(0, -1);
+            }
+            // Zwei Stellen vor dem Komma und eine danach, mehr kennt die Pumpe nicht
+            if(/^(\d{1,2}([,.]\d?)?)?$/.test(neu))
+            {
+                eingabe_text = neu;
+            }
+            zeige_eingabe();
+        }
+
+        function uebernehme_eingabe()
+        {
+            const feld = eingabe_feld;
+            const art = start_felder[feld];
+            let wert = start_ziel(feld);
+            if(eingabe_text !== "")
+            {
+                wert = parseFloat(eingabe_text.replace(',', '.'));
+                if(wert < art.min || wert > art.max)
+                {
+                    document.getElementById('eingabe-hinweis').classList.add('eingabe-falsch');
+                    return;
+                }
+            }
+
+            schliesse_fenster('eingabe-fenster');
+            if(wert === start_ziel(feld))
+            {
+                return;
+            }
+            if(messung_laeuft())
+            {
+                frage_messung_abbrechen(() => setze_start(feld, wert));
+                return;
+            }
+            setze_start(feld, wert);
+        }
+
+        // Am PC geht auch die Tastatur
+        function taste_eingabe(ereignis)
+        {
+            let taste = ereignis.key;
+            if(taste === '.' || taste === ',')
+            {
+                taste = komma;
+            }
+            if(taste === 'Backspace')
+            {
+                taste = 'weg';
+            }
+            if(/^([0-9,.]|weg)$/.test(taste))
+            {
+                ereignis.preventDefault();
+                tippe_eingabe(taste);
+            }
+        }
+        // ENDE Wert mit Zifferntasten eingeben //cld0059
 
         function sende_start()
         {
@@ -4742,7 +5580,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             document.getElementById('zeit-speichern').disabled = (gesperrt || zeit_entwurf !== null || ist_standard);
 
             const gelesen = new Date(zeiten.programme[zeit_programm].gelesen * 1000);
-            let info = "Von der Pumpe gelesen: " + gelesen.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+            let info = "Von der Pumpe gelesen: " + gelesen.toLocaleString(gebiet, { dateStyle: 'short', timeStyle: 'short' });
             if(unbekannt)
             {
                 info = "Dieses Programm enthält eine Stufe, die hier nicht bekannt ist. Deshalb ist Ändern gesperrt.";
@@ -4957,7 +5795,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
 
         function datum_text(tag, aussehen)
         {
-            return new Date(tag + 'T12:00:00Z').toLocaleDateString('de-DE', { timeZone: 'UTC', ...aussehen });
+            return new Date(tag + 'T12:00:00Z').toLocaleDateString(gebiet, { timeZone: 'UTC', ...aussehen });
         }
 
         // Ein Punkt der Woche im Verlauf gilt fuer eine Stunde, beim COP und im Monat fuer den ganzen Tag
@@ -5471,7 +6309,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         function verlauf_text(wert)
         {
             const art = verlauf_arten[verlauf_art];
-            const zahl = wert.toLocaleString('de-DE', { minimumFractionDigits: art.stellen, maximumFractionDigits: art.stellen });
+            const zahl = wert.toLocaleString(gebiet, { minimumFractionDigits: art.stellen, maximumFractionDigits: art.stellen });
             return zahl.replace('-', '−') + " " + art.einheit;
         }
 
@@ -5537,7 +6375,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             for(let wert = skala.unten; wert <= skala.oben; wert += skala.schritt)
             {
                 teil('line', { class: 'kurve-gitter', x1: m.links, x2: m.breite - m.rechts, y1: y_pos(wert), y2: y_pos(wert) });
-                teil('text', { class: 'kurve-text', x: m.links - 6, y: y_pos(wert) + 4, 'text-anchor': 'end' }, wert.toLocaleString('de-DE').replace('-', '−'));
+                teil('text', { class: 'kurve-text', x: m.links - 6, y: y_pos(wert) + 4, 'text-anchor': 'end' }, wert.toLocaleString(gebiet).replace('-', '−'));
             }
             zeichne_zeitachse(teil, verlauf_daten, verlauf_x, m.oben, boden); //cld0029
             if(zeigt_spanne()) //cld0029
@@ -5676,7 +6514,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 let text = "--";
                 if(daten.watt !== null)
                 {
-                    text = daten.watt.toLocaleString('de-DE') + " W";
+                    text = daten.watt.toLocaleString(gebiet) + " W";
                 }
                 document.getElementById('start-leistung').innerText = text;
             }).catch(e => document.getElementById('start-leistung').innerText = "--");
@@ -5813,7 +6651,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 {
                     const heliothermBase = new Date(Date.UTC(2009, 0, 1, 0, 0, 0)).getTime() / 1000;
                     const dateObj = new Date((data.letzte_aktualisierung + heliothermBase) * 1000);
-                    document.getElementById('last-update-time').innerText = dateObj.toLocaleString('de-DE', 
+                    document.getElementById('last-update-time').innerText = dateObj.toLocaleString(gebiet, 
                         { 
                             timeZone: 'UTC', 
                             day: '2-digit', 
@@ -5925,6 +6763,11 @@ if($verbindung['durchfluss'] === "0") //cld0040
         bei_antippen(document.getElementById('start-cop-feld'), () => zeige_seite(3)); //cld0028
         document.getElementById('verlauf-bild').addEventListener('pointerdown', verlauf_beruehrt);
         document.getElementById('verlauf-bild').addEventListener('pointermove', verlauf_beruehrt);
+        // START Wert mit Zifferntasten eingeben //cld0059
+        document.getElementById('eingabe-fenster').addEventListener('keydown', taste_eingabe);
+        // Nach einem Klick auf eine Ziffer soll die Eingabetaste weiter uebernehmen und nicht die Ziffer wiederholen
+        document.getElementById('eingabe-tasten').addEventListener('mousedown', ereignis => ereignis.preventDefault());
+        // ENDE Wert mit Zifferntasten eingeben //cld0059
         document.getElementById('verlauf-fenster').addEventListener('close', () => verlauf_daten = null);
         // ENDE Verlauf als Graph //cld0024
 

@@ -14,11 +14,14 @@ seriellen Schnittstelle (RS232) auf das Netzwerk.
 - **Einstellen:** Raum Soll, Warmwasser, Betriebsmodus, Heizkurve und Zeitprogramme
 - **COP und Verlauf:** als Diagramm für Tag, Woche und Monat, mit einem Shelly oder dem Zähler der Wärmepumpe
 - **Andere Systeme:** Werte per UDP als JSON, zum Beispiel an Loxone, Befehle per HTTP
+- **Stil und Sprache:** zehn Stile oder eigene Farben, Deutsch oder Englisch (the web page can be switched to English in the settings)
 - **Anleitung** für Anschluss und Einstellungen direkt auf der Seite
 
 | Heizkurve | COP |
 |---|---|
 | ![Heizkurve](bilder/heizkurve.png) | ![COP](bilder/cop.png) |
+
+![Zehn Stile und einer mit eigenen Farben](bilder/stile.png)
 
 ## Geeignete Wärmepumpen
 
@@ -79,7 +82,7 @@ Im Browser `http://<IP des Rechners>:8380` öffnen:
 1. Auf „Einstellungen“ tippen und die Adresse des Wandlers eintragen.
 2. „Kommunikation testen“ und speichern.
 3. Oben die Abfrage auf „An“ stellen, sie ist nach der Installation aus. Nach einer Minute müssen Werte kommen.
-4. Alles Weitere steht auf der Seite unter „Werte und Info“ → „Anleitung und Info“.
+4. Alles Weitere steht auf der Seite unter „Werte“ → „Anleitung und Info“.
 
 ## Umzug und Sicherung
 
