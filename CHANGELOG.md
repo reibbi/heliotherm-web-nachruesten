@@ -2,6 +2,11 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.1 – 2027-01-01
+
+### Geändert
+- Startseite: Eine kleine Kurve der letzten 24 Stunden zeigt bei Außentemperatur, Warmwasser und Leistung den Verlauf, beim COP den heutigen Tag. Antippen öffnet wie bisher das große Diagramm. Die blauen Pfeile sind weg.
+
 ## 1.0 – 2027-01-01
 
 Erste öffentliche Version.

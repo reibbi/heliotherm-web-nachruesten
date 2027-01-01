@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Startseite: kleine Kurve der letzten 24 Stunden statt Pfeil bei allen Werten mit Diagramm (cld0050)
     01012027    claude: Hinweis auf die Einstellungen, solange keine Waermepumpe eingetragen ist. Inhaber in der Fusszeile geaendert (cld0049)
     01012027    claude: Einstellungen: Leistungsmessung intern oder mit Shelly, dazu steht, was gerade gemessen wird (cld0048)
     01012027    claude: Einstellungen: UDP Datenversand statt Loxone. Anleitung mit Beispielen zum Steuern per HTTP (cld0047)
@@ -1088,12 +1089,46 @@ if($verbindung['durchfluss'] === "0") //cld0040
         { 
             filter: brightness(1.25); 
         }
-        .antippbar span::after 
+        /* START Kleine Kurve zeigt, dass es ein Diagramm gibt */ /* cld0050 */
+        .kurve 
         { 
-            content: " ›";
-            color: var(--primary);
-            font-weight: 600; 
+            display: block;
+            width: 72%;
+            height: 24px;
+            margin: 4px auto 0 auto;
+            overflow: visible; 
         }
+        .kurve:empty 
+        { 
+            visibility: hidden; 
+        }
+        .kurve-linie 
+        { 
+            fill: none;
+            stroke: var(--primary);
+            stroke-opacity: 0.75;
+            stroke-width: 1.6;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke; 
+        }
+        .kurve-flaeche 
+        { 
+            fill: var(--primary);
+            fill-opacity: 0.16; 
+        }
+        .haupt-wert.antippbar 
+        { 
+            padding-bottom: 8px; 
+        }
+        .zeile .kurve 
+        { 
+            flex: 0 1 36%;
+            width: auto;
+            min-width: 0;
+            height: 28px;
+            margin: 0 14px; 
+        }
+        /* ENDE Kleine Kurve */ /* cld0050 */
         .verlauf-fenster 
         { 
             box-sizing: border-box;
@@ -1662,6 +1697,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .haupt-wert { padding: 4px 2px 8px 2px; font-size: calc((100vw - 136px) * 0.051); } /* cld0032 */
             .start-anzeige .haupt-wert span { margin-bottom: 0; font-size: 17px; } /* cld0032 */
             .einheit { font-size: 0.35em; } 
+            .haupt-wert.antippbar { padding-bottom: 5px; } /* cld0050 */
+            .haupt-wert .kurve { height: clamp(10px, calc((100vh - 330px) * 0.2), 26px); margin-top: 1px; } /* cld0050 */
             .start-anzeige .haupt-wert .einheit { font-size: 0.48em; } /* cld0035 */
             .wert-pfeil { width: clamp(34px, 4.3vw, 52px); min-height: clamp(34px, 11.5vh, 58px); } /* cld0032 */
             .start-anzeige .haupt-wert > div { line-height: max(clamp(34px, 11.5vh, 58px), 1.2em); } /* cld0032 */
@@ -1887,7 +1924,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             <h3>6. Bedienen</h3>
             <ul>
                 <li><b>Start:</b> mit − und + ändern, gesendet wird 3 Sekunden nach dem letzten Tippen</li>
-                <li><b>Verlauf:</b> Werte mit › antippen</li>
+                <li><b>Verlauf:</b> Werte mit einer kleinen Kurve antippen. Sie zeigt die letzten 24 Stunden, beim COP den heutigen Tag</li> <!-- cld0050 -->
                 <li><b>Heizkurve und Zeiten:</b> erst ändern, dann „Senden“</li>
                 <li><b>COP:</b> braucht eine Leistungsmessung und erscheint erst, wenn etwas berechnet ist</li>
             </ul>
@@ -2114,7 +2151,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         <div class="column-left anzeige-gross start-anzeige"> <!-- cld0012 -->
             <!-- START Live Daten --> <!-- cld0009 -->
             <div class="haupt-werte ohne-cop" id="haupt-werte"> <!-- cld0040 -->
-                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
+                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="aussen"><span>Außen</span><div><b id="val-Temp. Aussen">--</b><i class="einheit"> °C</i></div><svg class="kurve" id="kurve-aussen" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0024 -->
                 <!-- START Raum Soll mit Pfeilen --> <!-- cld0032 -->
                 <div class="haupt-wert wert-aendern"><span>Raum Soll</span>
                     <div>
@@ -2124,8 +2161,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
                     </div>
                 </div>
                 <!-- ENDE Raum Soll mit Pfeilen --> <!-- cld0032 -->
-                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="warmwasser"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div></div> <!-- cld0024 -->
-                <div class="haupt-wert antippbar" role="button" tabindex="0" id="start-cop-feld" hidden><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div></div> <!-- cld0015 cld0025 cld0028 -->
+                <div class="haupt-wert antippbar" role="button" tabindex="0" data-verlauf="warmwasser"><span>Warmwasser</span><div><b id="val-Temp. Brauchwasser">--</b><i class="einheit"> °C</i></div><svg class="kurve" id="kurve-warmwasser" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0024 -->
+                <div class="haupt-wert antippbar" role="button" tabindex="0" id="start-cop-feld" hidden><span id="start-cop-name">COP heute ca.</span><div><b id="start-cop">--</b></div><svg class="kurve" id="kurve-cop" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div> <!-- cld0015 cld0025 cld0028 -->
             </div>
             <!-- START Zeilen, aenderbare Werte mit Pfeilen --> <!-- cld0032 -->
             <div class="start-zeilen">
@@ -2136,7 +2173,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                         <button type="button" class="wert-pfeil" onclick="aendere_start('modus', 1)" aria-label="Nächster Betriebsmodus">▶</button>
                     </div>
                 </div>
-                <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><b id="start-leistung">--</b></div> <!-- cld0024 -->
+                <div class="zeile antippbar" role="button" tabindex="0" data-verlauf="leistung"><span>Leistung jetzt</span><svg class="kurve" id="kurve-leistung" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg><b id="start-leistung">--</b></div> <!-- cld0024 -->
                 <div class="zeile"><span>Vorlauf / Rücklauf</span><b id="val-Temp. Vorlauf">--</b> / <b id="val-Temp. Ruecklauf">--</b> °C</div>
                 <div class="zeile wert-aendern"><span>Warmwasser Min</span>
                     <div>
@@ -4878,6 +4915,81 @@ if($verbindung['durchfluss'] === "0") //cld0040
             markiere_seite();
         }
 
+        // START Kleine Kurven auf der Startseite //cld0050
+        // punkte = [[Minute, Wert], ...]. spanne = kleinster Bereich, damit aus Rauschen keine Berge werden
+        function zeichne_kurve(name, punkte, beginn, ende, spanne, ab_null)
+        {
+            const bild = document.getElementById('kurve-' + name);
+            bild.innerHTML = "";
+            if(punkte.length < 2 || ende <= beginn)
+            {
+                return;
+            }
+
+            const werte = punkte.map(punkt => punkt[1]);
+            let tief = Math.min(...werte);
+            if(ab_null)
+            {
+                tief = 0;
+            }
+            const hoehe = Math.max(Math.max(...werte) - tief, spanne);
+
+            // Nach einem Ausfall die Linie unterbrechen, statt eine erfundene zu zeichnen
+            const stuecke = [];
+            punkte.forEach((punkt, i) =>
+            {
+                if(i === 0 || punkt[0] - punkte[i - 1][0] > 30)
+                {
+                    stuecke.push([]);
+                }
+                const x = (punkt[0] - beginn) / (ende - beginn) * 100;
+                const y = 38 - (punkt[1] - tief) / hoehe * 36;
+                stuecke[stuecke.length - 1].push({ x: x.toFixed(1), y: y.toFixed(1) });
+            });
+
+            let text = "";
+            stuecke.forEach(stueck =>
+            {
+                const linie = stueck.map(punkt => punkt.x + "," + punkt.y).join(" ");
+                text += '<polygon class="kurve-flaeche" points="' + stueck[0].x + ',40 ' + linie + ' ' + stueck[stueck.length - 1].x + ',40"/>';
+                text += '<polyline class="kurve-linie" points="' + linie + '"/>';
+            });
+            bild.innerHTML = text;
+        }
+
+        function zeige_kurven(kurven)
+        {
+            zeichne_kurve('aussen', kurven.aussen, 0, 1440, 2, false);
+            zeichne_kurve('warmwasser', kurven.warmwasser, 0, 1440, 4, false);
+            zeichne_kurve('leistung', kurven.leistung, 0, 1440, 500, true);
+        }
+
+        function lade_kurven()
+        {
+            fetch('verlauf.php?kurven=1').then(res => res.json()).then(daten => zeige_kurven(daten.kurven)).catch(e => console.log("Kurven nicht lesbar", e));
+        }
+
+        // Der COP gilt fuer heute und entsteht nur beim Heizen, deshalb vom ersten bis zum letzten Wert
+        function zeige_cop_kurve(daten)
+        {
+            const punkte = [];
+            daten.punkte.forEach(punkt =>
+            {
+                if(punkt.cop !== null)
+                {
+                    const teile = punkt.zeit.split(":");
+                    punkte.push([teile[0] * 60 + Number(teile[1]), punkt.cop]);
+                }
+            });
+            if(punkte.length < 2)
+            {
+                document.getElementById('kurve-cop').innerHTML = "";
+                return;
+            }
+            zeichne_kurve('cop', punkte, punkte[0][0], punkte[punkte.length - 1][0], 1, false);
+        }
+        // ENDE Kleine Kurven auf der Startseite //cld0050
+
         // START COP auf der Startseite //cld0015
         // Hat die Heizung heute noch nicht genug gearbeitet, gilt der Wert des Monats
         function zeige_start_cop(daten)
@@ -4899,6 +5011,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 document.getElementById('start-cop-name').innerText = name;
                 document.getElementById('start-cop').innerText = zahl_text(cop);
+                zeige_cop_kurve(daten); //cld0050
             }
         }
 
@@ -5424,6 +5537,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         setInterval(lade_cop, 300000); //cld0011
         setInterval(lade_start_cop, 300000); //cld0015
         setInterval(lade_leistung, 60000); //cld0024
+        setInterval(lade_kurven, 300000); //cld0050
         setInterval(lade_verlauf, 60000); //cld0024
         setInterval(pixelShift, 60000); //Pixel shift alle 60Sekunden
         setInterval(updateBurnInTimer, 1000); //Burn in Protection Timer Start  (Zeit wird über initTime Var gesetzt)
@@ -5453,6 +5567,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         lade_cop(); //cld0011
         // START Verlauf als Graph //cld0024
         lade_leistung();
+        lade_kurven(); //cld0050
         // Felder sind keine echten Tasten, deshalb Enter und Leertaste selbst behandeln //cld0028
         function bei_antippen(feld, aktion) //cld0028
         {

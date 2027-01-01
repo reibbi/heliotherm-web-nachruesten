@@ -1,10 +1,12 @@
 <?php
 /*
     History:
+    01012027    claude: Kleine Kurven der letzten 24 Stunden fuer die Startseite (cld0003)
     01012027    claude: Auch Woche mit Mittelwert je Stunde und Monat mit Mittelwert je Tag (cld0002)
     31122026    claude: Neu, liefert den Verlauf eines Tages fuer die Graphen und die aktuelle Leistung (cld0001)
 
     GET wert=aussen|warmwasser|leistung und tag=JJJJ-MM-TT, ohne Tag heute. zeitraum=tag|woche|monat. Ohne wert nur die aktuelle Leistung.
+    GET kurven=1 liefert alle drei Werte der letzten 24 Stunden auf einmal, je Punkt [Minuten seit Beginn, Wert].
     Liest nur die Dateien aus schreibe_verlauf in cop_messen.php.
 */
 
@@ -14,6 +16,51 @@ require __DIR__ . "/json_hilfe.php";
 date_default_timezone_set('Europe/Berlin');
 $ordner  = __DIR__ . "/verlauf";
 $spalten = ['aussen' => 1, 'warmwasser' => 2, 'leistung' => 3];
+
+// START Kleine Kurven fuer die Startseite: Mittelwert je 10 Minuten, alles in einer Anfrage //cld0003
+if(isset($_GET['kurven']))
+{
+    $beginn = time() - 86400;
+    $gruppen = ['aussen' => [], 'warmwasser' => [], 'leistung' => []];
+    foreach(monate_von_bis(date('Y-m-d', $beginn), date('Y-m-d')) as $monat)
+    {
+        $datei = $ordner . "/" . $monat . ".csv";
+        if(!file_exists($datei))
+        {
+            continue;
+        }
+        foreach(file($datei, FILE_IGNORE_NEW_LINES) as $text)
+        {
+            $felder = explode(";", $text);
+            // Die Kopfzeile hat keine lesbare Zeit, sie faellt hier mit heraus
+            $zeit = strtotime($felder[0]);
+            if($zeit === false || $zeit < $beginn || count($felder) !== 4)
+            {
+                continue;
+            }
+            $minute = intdiv($zeit - $beginn, 600) * 10;
+            foreach($spalten as $name => $spalte)
+            {
+                if(is_numeric($felder[$spalte]))
+                {
+                    $gruppen[$name][$minute][] = (float)$felder[$spalte];
+                }
+            }
+        }
+    }
+
+    $kurven = [];
+    foreach($gruppen as $name => $minuten)
+    {
+        $kurven[$name] = [];
+        foreach($minuten as $minute => $werte)
+        {
+            $kurven[$name][] = [$minute, round(array_sum($werte) / count($werte), 1)];
+        }
+    }
+    antworte(200, ['kurven' => $kurven]);
+}
+// ENDE Kleine Kurven fuer die Startseite //cld0003
 
 // START Aktuelle Leistung
 if(!isset($_GET['wert']))
