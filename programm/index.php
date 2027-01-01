@@ -1,6 +1,8 @@
 <?php
 /*
     History:
+    01012027    claude: Einstellungen sind eine eigene Seite statt einem Fenster, Anleitung und Info ist jetzt dort (cld0069)
+    01012027    claude: Zeiten: Pfeil als eine Form gezeichnet, aus zwei Haelften passte er im Firefox nicht zusammen (cld0068)
     01012027    claude: Zeiten: Pfeil zum Aufklappen groesser und in der Farbe vom Stil (cld0067)
     01012027    claude: Zeichen auf den runden Tasten gezeichnet statt geschrieben, je nach Schrift waren sie nicht mittig (cld0066)
     01012027    claude: Zahnrad neben den Seiten oeffnet die Einstellungen, Werte und Info heisst nur noch Werte (cld0065)
@@ -1447,16 +1449,30 @@ if($sprache === 'en')
             appearance: none;
             text-align: center;
             text-align-last: center;
-            /* START Dreieck aus zwei Haelften, ein Bild koennte die Farbe vom Stil nicht uebernehmen */ /* cld0067 */
-            --pfeil-halb: 9px; /* halbe Breite */
-            --pfeil-hoehe: 12px;
-            --pfeil-rand: 11%; /* je breiter das Feld, desto weiter weg vom Rand */
-            background-image: linear-gradient(to top right, transparent 50%, var(--primary) 50%), linear-gradient(to top left, transparent 50%, var(--primary) 50%);
-            background-repeat: no-repeat;
-            background-position: right calc(var(--pfeil-rand) + var(--pfeil-halb)) center, right var(--pfeil-rand) center;
-            background-size: calc(var(--pfeil-halb) + 0.5px) var(--pfeil-hoehe); 
-            /* ENDE Dreieck */ /* cld0067 */
         }
+        /* START Pfeil zum Aufklappen, liegt ueber dem Feld und laesst das Tippen durch */ /* cld0067 cld0068 */
+        .zeit-wahl 
+        { 
+            --pfeil-rand: 11%; /* je breiter das Feld, desto weiter weg vom Rand */
+            position: relative;
+            flex: 1;
+            display: flex;
+            min-width: 0; 
+        }
+        .zeit-wahl .zeichen 
+        { 
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: var(--pfeil-rand);
+            width: 18px;
+            height: 12px;
+            margin: auto 0;
+            background: var(--primary);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            pointer-events: none; 
+        }
+        /* ENDE Pfeil zum Aufklappen */ /* cld0067 cld0068 */
         .zeit-fenster button 
         { 
             width: 48px;
@@ -1738,22 +1754,6 @@ if($sprache === 'en')
             width: 100%;
             margin: 12px 0 0 0; 
         }
-        .kopf-tasten /* cld0058 */
-        { 
-            display: flex;
-            gap: 8px; 
-        }
-        .kopf-tasten button /* cld0058 */
-        { 
-            flex: 1;
-            padding: 0 12px;
-            white-space: nowrap; 
-        }
-        .kopf-umbruch /* hochkant haben Titel und zwei Tasten nicht nebeneinander Platz */ /* cld0058 */
-        { 
-            flex-wrap: wrap;
-            gap: 8px; 
-        }
         .import-tasten /* cld0057 */
         { 
             display: grid;
@@ -1774,9 +1774,15 @@ if($sprache === 'en')
             color: var(--text); 
         }
         /* ENDE Exportieren und importieren */ /* cld0053 */
-        .fenster-inhalt .anleitung-verweis /* cld0043 */
+        .einstellungen-seite /* cld0069 */
         { 
-            margin-bottom: 10px; 
+            line-height: 1.4; 
+        }
+        .einstellungen-seite .werte-gruppe > .schalter-zeile:last-of-type /* cld0069 */
+        { 
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none; 
         }
         .text-knopf /* cld0043 */
         { 
@@ -1876,7 +1882,7 @@ if($sprache === 'en')
         .verbindung-tasten button /* cld0037 */
         { 
             padding: 4px;
-            font-size: 0.9em; 
+            font-size: min(0.9em, 3.5vw); /* cld0069 */
         }
         #verbindung-meldung /* cld0037 */
         { 
@@ -2232,7 +2238,8 @@ if($sprache === 'en')
 
         @media (max-width: 430px) /* cld0067 */
         { 
-            .zeit-fenster select { --pfeil-halb: 6px; --pfeil-hoehe: 8px; --pfeil-rand: 8%; } 
+            .zeit-wahl { --pfeil-rand: 8%; } 
+            .zeit-wahl .zeichen { width: 12px; height: 8px; } 
         }
         @media (max-width: 768px) 
         { 
@@ -2332,15 +2339,19 @@ if($sprache === 'en')
             #zeit-programme button { padding: 0; font-size: 0.7em; } 
             .zeit-fenster { gap: 5px; } 
             .zeit-fenster button { width: 38px; padding: 0; } 
-            .zeit-fenster select { --pfeil-halb: 7px; --pfeil-hoehe: 10px; padding: 5px 20px 5px 2px; } /* cld0067 */
+            .zeit-fenster select { padding: 5px 20px 5px 2px; } /* cld0067 */
+            .zeit-wahl .zeichen { width: 14px; height: 10px; } /* cld0068 */
             /* START Schmale Handys: kleiner Pfeil und die Uhrzeit weiter links, ganz schmal ohne Pfeil */ /* cld0067 */
             @media (max-width: 1100px) 
             { 
-                .zeit-fenster select { --pfeil-halb: 6px; --pfeil-hoehe: 8px; --pfeil-rand: 6%; padding-right: 18px; } 
+                .zeit-fenster select { padding-right: 18px; } 
+                .zeit-wahl { --pfeil-rand: 6%; } 
+                .zeit-wahl .zeichen { width: 12px; height: 8px; } 
             }
             @media (max-width: 840px) 
             { 
-                .zeit-fenster select { padding-right: 2px; background-image: none; } 
+                .zeit-fenster select { padding-right: 2px; } 
+                .zeit-wahl .zeichen { display: none; } 
             }
             /* ENDE Schmale Handys */ /* cld0067 */
             .auswahl { gap: 4px; } 
@@ -2656,128 +2667,6 @@ if($sprache === 'en')
         </div>
     </dialog>
     <!-- ENDE Anleitung --> <!-- cld0036 -->
-    <!-- START Adressen und Ports --> <!-- cld0036 -->
-    <dialog id="verbindung-fenster" class="verlauf-fenster" aria-labelledby="verbindung-titel">
-        <div class="verlauf-kopf kopf-umbruch"> <!-- cld0058 -->
-            <h2 id="verbindung-titel">Einstellungen</h2>
-            <div class="kopf-tasten"> <!-- cld0058 -->
-                <button type="button" onclick="oeffne_sicherung()">Export / Import</button>
-                <button type="button" onclick="schliesse_fenster('verbindung-fenster')">Schließen</button>
-            </div>
-        </div>
-        <div class="fenster-inhalt">
-            <p class="anleitung-verweis">Wie alles angeschlossen und eingestellt wird, steht in der <button type="button" class="text-knopf" onclick="zeige_anleitung('info-anschliessen')">Anleitung</button>.</p> <!-- cld0043 -->
-            <!-- START Abfrage ein- und ausschalten, gilt sofort ohne Speichern --> <!-- cld0045 -->
-            <div class="schalter-zeile">
-                <div>
-                    <b>Abfrage der Wärmepumpe</b>
-                    <div class="detail-info">Bei „Aus“ kommen keine neuen Werte und es gehen keine Befehle an die Wärmepumpe, auch nicht von Loxone oder anderen Systemen. Die Heizung selbst läuft normal weiter.</div>
-                </div>
-                <div class="auswahl">
-                    <button type="button" id="abfrage-an" onclick="schalte_abfrage('an')" aria-pressed="false" disabled>An</button>
-                    <button type="button" id="abfrage-aus" class="aus" onclick="schalte_abfrage('aus')" aria-pressed="false" disabled>Aus</button>
-                </div>
-            </div>
-            <!-- ENDE Abfrage ein- und ausschalten --> <!-- cld0045 -->
-            <!-- START Sprache und Stil, gelten sofort und nur auf diesem Geraet --> <!-- cld0062 cld0063 -->
-            <div class="schalter-zeile">
-                <div>
-                    <b lang="de">Sprache / Language</b>
-                    <div class="detail-info">Gilt nur auf diesem Gerät.</div>
-                </div>
-                <div class="auswahl sprach-auswahl">
-                    <?php foreach($sprachen as $name => $text): ?>
-                    <button type="button" class="<?php echo $name === $sprache ? "aktiv" : ""; ?>" onclick="waehle_sprache('<?php echo $name; ?>')" aria-pressed="<?php echo $name === $sprache ? "true" : "false"; ?>"><?php echo $text; ?></button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <div class="schalter-zeile">
-                <div>
-                    <b>Stil</b>
-                    <div class="detail-info">Farben und Schrift der Seite, gilt nur auf diesem Gerät.</div>
-                </div>
-                <div class="auswahl">
-                    <button type="button" id="stil-knopf" onclick="oeffne_stil()" aria-haspopup="dialog"><?php echo $stile[$stil]; ?></button>
-                </div>
-            </div>
-            <!-- ENDE Sprache und Stil --> <!-- cld0062 cld0063 -->
-            <div class="verbindung-felder">
-                <div>
-                    <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
-                    <input type="text" id="pumpe_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </div>
-                <div>
-                    <label for="pumpe_port">Port</label>
-                    <input type="text" id="pumpe_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </div>
-                <div>
-                    <label for="loxone_adresse">UDP Datenversand: IP oder Name, leer = aus</label> <!-- cld0047 -->
-                    <input type="text" id="loxone_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </div>
-                <div>
-                    <label for="loxone_port">Port</label> <!-- cld0047 -->
-                    <input type="text" id="loxone_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </div>
-                <!-- START Woher der Strom kommt --> <!-- cld0048 -->
-                <div class="schalter-zeile feld-breit">
-                    <div>
-                        <b>Leistungsmessung (Strom)</b>
-                        <div id="strom-text" class="detail-info"></div>
-                    </div>
-                    <div class="auswahl">
-                        <button type="button" id="strom-pumpe" onclick="waehle_strom('pumpe')" aria-pressed="false">Intern</button>
-                        <button type="button" id="strom-shelly" onclick="waehle_strom('shelly')" aria-pressed="false">Extern Shelly</button>
-                    </div>
-                </div>
-                <!-- ENDE Woher der Strom kommt --> <!-- cld0048 -->
-                <div id="shelly-adresse-feld" class="feld-breit"> <!-- cld0038 cld0048 -->
-                    <label for="shelly_adresse">Shelly: IP oder Name, leer = kein COP</label>
-                    <input type="text" id="shelly_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </div>
-                <div id="shelly-modell-feld" class="feld-breit"> <!-- cld0046 cld0048 -->
-                    <label for="shelly_modell">Modell vom Shelly</label>
-                    <select id="shelly_modell">
-                        <option value="3em">3EM (erste Generation), dreiphasig</option>
-                        <option value="pro3em">Pro 3EM oder 3EM Gen3, dreiphasig</option>
-                        <option value="em">EM, Pro EM, EM Gen3 oder Gen4, einphasig</option>
-                    </select>
-                </div>
-                <div class="feld-breit"> <!-- cld0039 -->
-                    <label for="warmwasser_pumpe">Warmwasser</label>
-                    <select id="warmwasser_pumpe">
-                        <option value="">Bitte wählen</option>
-                        <option value="eigen">Eigene Wärmepumpe nur für Warmwasser</option>
-                        <option value="gemeinsam">Macht die Heizungs-Wärmepumpe mit</option>
-                    </select>
-                </div>
-                <!-- START Woher die Waermemenge kommt. Gespeichert wird nur der Durchfluss, 0 = Pumpe zaehlt --> <!-- cld0046 -->
-                <div class="schalter-zeile feld-breit">
-                    <div>
-                        <b>Wärmemenge für den COP</b>
-                        <div id="waerme-text" class="detail-info"></div>
-                    </div>
-                    <div class="auswahl">
-                        <button type="button" id="waerme-pumpe" onclick="waehle_waerme(true)" aria-pressed="false">Pumpe zählt</button>
-                        <button type="button" id="waerme-durchfluss" onclick="waehle_waerme(false)" aria-pressed="false">Durchfluss</button>
-                    </div>
-                </div>
-                <!-- ENDE Woher die Waermemenge kommt --> <!-- cld0046 -->
-                <div id="durchfluss-feld" class="feld-breit"> <!-- cld0038 cld0046 -->
-                    <label for="durchfluss">Gemessener Durchfluss im Heizkreis in l/h</label>
-                    <input type="text" id="durchfluss" inputmode="numeric" maxlength="5" autocomplete="off">
-                </div>
-                <button type="button" id="messen-knopf" class="feld-breit" onclick="oeffne_messen()" hidden>Durchfluss messen</button> <!-- cld0038 cld0039 cld0046 -->
-                <div id="messen-bedingungen" class="detail-info feld-breit"></div> <!-- cld0039 -->
-            </div>
-            <div class="info-tasten verbindung-tasten"> <!-- cld0037 -->
-                <button type="button" id="verbindung-standard" onclick="lade_verbindung_standard()" disabled>Standard eintragen</button>
-                <button type="button" id="verbindung-testen" onclick="teste_verbindung()" disabled>Kommunikation testen</button> <!-- cld0037 -->
-                <button type="button" id="verbindung-senden" class="btn-senden" onclick="speichere_verbindung()" disabled>Speichern</button>
-            </div>
-            <div id="verbindung-meldung" class="detail-info" role="status"></div>
-        </div>
-    </dialog>
-    <!-- ENDE Adressen und Ports --> <!-- cld0036 -->
     <!-- START Stil auswaehlen, jede Kachel zeigt ihre eigenen Farben --> <!-- cld0062 -->
     <dialog id="stil-fenster" class="verlauf-fenster" aria-labelledby="stil-titel">
         <div class="verlauf-kopf">
@@ -2935,7 +2824,7 @@ if($sprache === 'en')
     <?php if($verbindung['pumpe_adresse'] === ""): ?> <!-- cld0049 -->
     <div id="einrichten-balken" class="messung-balken" role="status">
         <span class="messung-balken-text"><b>Noch nicht eingerichtet.</b> Zuerst die Adresse des Wandlers eintragen.</span>
-        <button type="button" onclick="oeffne_verbindung()">Einstellungen</button>
+        <button type="button" onclick="zeige_seite(5)">Einstellungen</button> <!-- cld0069 -->
     </div>
     <?php endif; ?>
     <div id="abfrage-balken" class="messung-balken" role="status" hidden> <!-- cld0045 -->
@@ -2965,7 +2854,7 @@ if($sprache === 'en')
         <button type="button" onclick="zeige_seite(2)">Zeiten</button> <!-- cld0010 -->
         <button type="button" onclick="zeige_seite(3)" id="cop-knopf" hidden>COP</button> <!-- cld0011 cld0040 -->
         <button type="button" onclick="zeige_seite(4)">Werte</button> <!-- cld0011 cld0036 cld0065 -->
-        <button type="button" class="nav-zahnrad" onclick="oeffne_verbindung()" aria-label="Einstellungen"> <!-- cld0065 -->
+        <button type="button" class="nav-zahnrad" onclick="zeige_seite(5)" aria-label="Einstellungen"> <!-- cld0065 cld0069 -->
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle class="zahnrad-zaehne" cx="12" cy="12" r="9.5"/>
                 <circle class="zahnrad-ring" cx="12" cy="12" r="6"/>
@@ -3229,12 +3118,6 @@ if($sprache === 'en')
 
     <!-- START Seite Werte, nur Anzeige --> <!-- cld0003 -->
     <section class="seite">
-        <div class="werte-gruppe"> <!-- cld0036 -->
-            <div class="info-tasten">
-                <button type="button" onclick="document.getElementById('info-fenster').showModal()">Anleitung und Info</button>
-                <button type="button" onclick="oeffne_verbindung()">Einstellungen</button>
-            </div>
-        </div>
         <div class="werte-gruppe">
             <h3>Einstellungen der Pumpe</h3> <!-- cld0036 -->
             <div class="grid">
@@ -3270,6 +3153,130 @@ if($sprache === 'en')
         <div id="uhr-info" class="detail-info">Pumpenuhr: noch nicht geprüft</div>
     </section>
     <!-- ENDE Seite Werte --> <!-- cld0003 -->
+
+    <!-- START Seite Einstellungen: Adressen und Ports --> <!-- cld0036 cld0069 -->
+    <section class="seite einstellungen-seite">
+        <div class="werte-gruppe">
+            <h3>Einstellungen</h3>
+            <div class="info-tasten">
+                <button type="button" onclick="document.getElementById('info-fenster').showModal()">Anleitung und Info</button>
+                <button type="button" onclick="oeffne_sicherung()">Export / Import</button> <!-- cld0058 -->
+            </div>
+        </div>
+        <div class="werte-gruppe">
+            <!-- START Abfrage ein- und ausschalten, gilt sofort ohne Speichern --> <!-- cld0045 -->
+            <div class="schalter-zeile">
+                <div>
+                    <b>Abfrage der Wärmepumpe</b>
+                    <div class="detail-info">Bei „Aus“ kommen keine neuen Werte und es gehen keine Befehle an die Wärmepumpe, auch nicht von Loxone oder anderen Systemen. Die Heizung selbst läuft normal weiter.</div>
+                </div>
+                <div class="auswahl">
+                    <button type="button" id="abfrage-an" onclick="schalte_abfrage('an')" aria-pressed="false" disabled>An</button>
+                    <button type="button" id="abfrage-aus" class="aus" onclick="schalte_abfrage('aus')" aria-pressed="false" disabled>Aus</button>
+                </div>
+            </div>
+            <!-- ENDE Abfrage ein- und ausschalten --> <!-- cld0045 -->
+            <!-- START Sprache und Stil, gelten sofort und nur auf diesem Geraet --> <!-- cld0062 cld0063 -->
+            <div class="schalter-zeile">
+                <div>
+                    <b lang="de">Sprache / Language</b>
+                    <div class="detail-info">Gilt nur auf diesem Gerät.</div>
+                </div>
+                <div class="auswahl sprach-auswahl">
+                    <?php foreach($sprachen as $name => $text): ?>
+                    <button type="button" class="<?php echo $name === $sprache ? "aktiv" : ""; ?>" onclick="waehle_sprache('<?php echo $name; ?>')" aria-pressed="<?php echo $name === $sprache ? "true" : "false"; ?>"><?php echo $text; ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div class="schalter-zeile">
+                <div>
+                    <b>Stil</b>
+                    <div class="detail-info">Farben und Schrift der Seite, gilt nur auf diesem Gerät.</div>
+                </div>
+                <div class="auswahl">
+                    <button type="button" id="stil-knopf" onclick="oeffne_stil()" aria-haspopup="dialog"><?php echo $stile[$stil]; ?></button>
+                </div>
+            </div>
+            <!-- ENDE Sprache und Stil --> <!-- cld0062 cld0063 -->
+        </div>
+        <div class="werte-gruppe">
+            <div class="verbindung-felder">
+                <div>
+                    <label for="pumpe_adresse">Wärmepumpe (Wandler): IP oder Name</label>
+                    <input type="text" id="pumpe_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="pumpe_port">Port</label>
+                    <input type="text" id="pumpe_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="loxone_adresse">UDP Datenversand: IP oder Name, leer = aus</label> <!-- cld0047 -->
+                    <input type="text" id="loxone_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div>
+                    <label for="loxone_port">Port</label> <!-- cld0047 -->
+                    <input type="text" id="loxone_port" inputmode="numeric" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <!-- START Woher der Strom kommt --> <!-- cld0048 -->
+                <div class="schalter-zeile feld-breit">
+                    <div>
+                        <b>Leistungsmessung (Strom)</b>
+                        <div id="strom-text" class="detail-info"></div>
+                    </div>
+                    <div class="auswahl">
+                        <button type="button" id="strom-pumpe" onclick="waehle_strom('pumpe')" aria-pressed="false">Intern</button>
+                        <button type="button" id="strom-shelly" onclick="waehle_strom('shelly')" aria-pressed="false">Extern Shelly</button>
+                    </div>
+                </div>
+                <!-- ENDE Woher der Strom kommt --> <!-- cld0048 -->
+                <div id="shelly-adresse-feld" class="feld-breit"> <!-- cld0038 cld0048 -->
+                    <label for="shelly_adresse">Shelly: IP oder Name, leer = kein COP</label>
+                    <input type="text" id="shelly_adresse" maxlength="253" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div id="shelly-modell-feld" class="feld-breit"> <!-- cld0046 cld0048 -->
+                    <label for="shelly_modell">Modell vom Shelly</label>
+                    <select id="shelly_modell">
+                        <option value="3em">3EM (erste Generation), dreiphasig</option>
+                        <option value="pro3em">Pro 3EM oder 3EM Gen3, dreiphasig</option>
+                        <option value="em">EM, Pro EM, EM Gen3 oder Gen4, einphasig</option>
+                    </select>
+                </div>
+                <div class="feld-breit"> <!-- cld0039 -->
+                    <label for="warmwasser_pumpe">Warmwasser</label>
+                    <select id="warmwasser_pumpe">
+                        <option value="">Bitte wählen</option>
+                        <option value="eigen">Eigene Wärmepumpe nur für Warmwasser</option>
+                        <option value="gemeinsam">Macht die Heizungs-Wärmepumpe mit</option>
+                    </select>
+                </div>
+                <!-- START Woher die Waermemenge kommt. Gespeichert wird nur der Durchfluss, 0 = Pumpe zaehlt --> <!-- cld0046 -->
+                <div class="schalter-zeile feld-breit">
+                    <div>
+                        <b>Wärmemenge für den COP</b>
+                        <div id="waerme-text" class="detail-info"></div>
+                    </div>
+                    <div class="auswahl">
+                        <button type="button" id="waerme-pumpe" onclick="waehle_waerme(true)" aria-pressed="false">Pumpe zählt</button>
+                        <button type="button" id="waerme-durchfluss" onclick="waehle_waerme(false)" aria-pressed="false">Durchfluss</button>
+                    </div>
+                </div>
+                <!-- ENDE Woher die Waermemenge kommt --> <!-- cld0046 -->
+                <div id="durchfluss-feld" class="feld-breit"> <!-- cld0038 cld0046 -->
+                    <label for="durchfluss">Gemessener Durchfluss im Heizkreis in l/h</label>
+                    <input type="text" id="durchfluss" inputmode="numeric" maxlength="5" autocomplete="off">
+                </div>
+                <button type="button" id="messen-knopf" class="feld-breit" onclick="oeffne_messen()" hidden>Durchfluss messen</button> <!-- cld0038 cld0039 cld0046 -->
+                <div id="messen-bedingungen" class="detail-info feld-breit"></div> <!-- cld0039 -->
+            </div>
+            <div class="info-tasten verbindung-tasten"> <!-- cld0037 -->
+                <button type="button" id="verbindung-standard" onclick="lade_verbindung_standard()" disabled>Standard eintragen</button>
+                <button type="button" id="verbindung-testen" onclick="teste_verbindung()" disabled>Kommunikation testen</button> <!-- cld0037 -->
+                <button type="button" id="verbindung-senden" class="btn-senden" onclick="speichere_verbindung()" disabled>Speichern</button>
+            </div>
+            <div id="verbindung-meldung" class="detail-info" role="status"></div>
+        </div>
+    </section>
+    <!-- ENDE Seite Einstellungen --> <!-- cld0036 cld0069 -->
     </div>
     </div>
     <script>
@@ -3291,13 +3298,15 @@ if($sprache === 'en')
             return nummern;
         }
 
-        function zeige_seite(nummer)
+        let seite_vorher = 0; //cld0069
+
+        function zeige_seite(nummer, bewegung = 'smooth') //cld0069
         {
             const seiten = document.getElementById('seiten');
             const ziel = sichtbare_seiten().indexOf(nummer); //cld0040
             if(ziel >= 0) //cld0040
             {
-                seiten.scrollTo({ left: ziel * seiten.clientWidth, behavior: 'smooth' }); //cld0040
+                seiten.scrollTo({ left: ziel * seiten.clientWidth, behavior: bewegung }); //cld0040 //cld0069
             }
         }
 
@@ -3314,6 +3323,11 @@ if($sprache === 'en')
                 schliesse_kurve_frage(); //cld0022
                 sperre_kurve(); //cld0022
             }
+            if(aktuelle === 5 && seite_vorher !== 5) //cld0069
+            {
+                lade_verbindung();
+            }
+            seite_vorher = aktuelle; //cld0069
         }
         // ENDE Drei Seiten zum Wischen //cld0005
 
@@ -3325,6 +3339,7 @@ if($sprache === 'en')
         let zaehler = null;          // was gerade gemessen wird, kommt von messen.php //cld0048
         let verbindung_standard = null;
         let abfrage_ist_aus = false; //cld0053
+        let verbindung_gespeichert = null; // Felder, wie sie zuletzt geladen wurden //cld0069
 
         function schliesse_fenster(name)
         {
@@ -3462,6 +3477,7 @@ if($sprache === 'en')
         {
             verbindung_standard = antwort.standard;
             zeige_verbindung(antwort.verbindung);
+            verbindung_gespeichert = JSON.stringify(lies_verbindung_felder()); //cld0069
             cop_eingerichtet = (antwort.verbindung.shelly_adresse !== "" || antwort.verbindung.strom_quelle === 'pumpe'); //cld0053
             // Den Hinweis gibt es nur auf einer neuen Installation //cld0049
             const einrichten = document.getElementById('einrichten-balken');
@@ -3488,6 +3504,7 @@ if($sprache === 'en')
         function waehle_sprache(sprache)
         {
             merke_auswahl('sprache', sprache);
+            sessionStorage.setItem('seite', 5); // danach wieder hier weitermachen //cld0069
             location.reload();
         }
 
@@ -3597,10 +3614,15 @@ if($sprache === 'en')
         waehle_stil(document.documentElement.dataset.stil);
         // ENDE Sprache und Stil //cld0062 //cld0063
 
-        function oeffne_verbindung()
+        // Wer beim Ausfuellen kurz auf eine andere Seite wischt, soll nichts verlieren //cld0069
+        function lade_verbindung()
         {
+            if(verbindung_gespeichert !== null && verbindung_gespeichert !== JSON.stringify(lies_verbindung_felder()))
+            {
+                verbindung_meldung("Noch nicht gespeichert.");
+                return;
+            }
             verbindung_meldung("");
-            document.getElementById('verbindung-fenster').showModal();
             fetch('verbindung.php').then(res => res.json()).then(uebernehme_verbindung).catch(e => verbindung_meldung("⚠ Einstellungen nicht lesbar."));
         }
 
@@ -5550,7 +5572,9 @@ if($sprache === 'en')
                 auswahl.add(new Option(uhrzeit(wert), uhrzeit(wert), false, uhrzeit(wert) === gewaehlt));
             }
             auswahl.addEventListener('change', () => bei_aenderung(auswahl.value));
-            return auswahl;
+            const feld = neues_teil('span', 'zeit-wahl', ""); //cld0068
+            feld.append(auswahl, neues_teil('i', 'zeichen', "")); //cld0068
+            return feld; //cld0068
         }
 
         function zeige_zeit_editor(tage, gesperrt)
@@ -6792,6 +6816,11 @@ if($sprache === 'en')
         });
         // ENDE Punkte ziehen //cld0008
         document.getElementById('seiten').addEventListener('scroll', markiere_seite); //cld0005
+        if(sessionStorage.getItem('seite') !== null) //cld0069
+        {
+            zeige_seite(Number(sessionStorage.getItem('seite')), 'instant');
+            sessionStorage.removeItem('seite');
+        }
         window.addEventListener('resize', zeichne_diagramme_neu); //cld0012
         lade_standard(); //cld0006
         lade_zeiten(); //cld0010

@@ -2,6 +2,16 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.5 – 2027-01-01
+
+### Geändert
+- Die Einstellungen sind eine eigene ganze Seite statt einem Fenster, zu öffnen mit dem Zahnrad oder durch Wischen.
+- „Anleitung und Info“ ist jetzt bei den Einstellungen statt auf der Seite „Werte“.
+- Nach dem Umschalten der Sprache bleiben die Einstellungen offen.
+
+### Behoben
+- Zeiten: Der Pfeil zum Aufklappen wurde in Firefox unsauber gezeichnet.
+
 ## 1.4.2 – 2027-01-01
 
 ### Geändert

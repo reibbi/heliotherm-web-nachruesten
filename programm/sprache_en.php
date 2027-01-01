@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Text fuer die eigene Seite Einstellungen (cld0002)
     01012027    claude: Neu, englische Texte fuer die Website (cld0001)
 
     Links der Text genau wie im Programm, ohne Leerzeichen am Rand. Wird er dort geaendert, muss er auch hier geaendert werden,
@@ -175,7 +176,7 @@ return
         'Der bisherige Stand liegt nach jedem Import im Ordner „sicherungen“ und lässt sich genauso wieder importieren. Die Abfrage darf nie auf zwei Geräten gleichzeitig laufen.' => 'After each import the previous state is kept in the folder “sicherungen” and can be imported again in the same way. Polling must never run on two devices at the same time.',
         // Einstellungen
         'Einstellungen' => 'Settings',
-        'Wie alles angeschlossen und eingestellt wird, steht in der' => 'How everything is connected and set up is explained in the',
+        'Noch nicht gespeichert.' => 'Not saved yet.', //cld0002
         'Abfrage der Wärmepumpe' => 'Polling the heat pump',
         'Bei „Aus“ kommen keine neuen Werte und es gehen keine Befehle an die Wärmepumpe, auch nicht von Loxone oder anderen Systemen. Die Heizung selbst läuft normal weiter.' => 'When “Off”, no new values arrive and no commands go to the heat pump, not even from Loxone or other systems. The heating itself keeps running normally.',
         'Gilt nur auf diesem Gerät.' => 'Applies to this device only.',
