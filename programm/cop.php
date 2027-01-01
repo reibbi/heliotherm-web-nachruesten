@@ -1,10 +1,11 @@
 <?php
 /*
     History:
+    01012027    claude: Auch Woche und Monat mit einem COP je Tag (cld0003)
     31122026    claude: Pruefung des Tages liegt jetzt in json_hilfe.php, verlauf.php braucht sie auch (cld0002)
     31122026    claude: Neu, liefert den COP der Heizung als Linie ueber einen Tag und die Summen (cld0001)
 
-    GET tag=JJJJ-MM-TT, ohne Angabe heute. Liest nur die Dateien aus cop_messen.php.
+    GET tag=JJJJ-MM-TT, ohne Angabe heute. zeitraum=tag|woche|monat. Liest nur die Dateien aus cop_messen.php.
 */
 
 // START COP auswerten //cld0001
@@ -19,6 +20,7 @@ $cop_max         = 12;  // darueber ist es ein Messfehler
 $spalten = ['waerme', 'strom_heizung', 'strom_warmwasser', 'strom_standby', 'sekunden_heizung', 'sekunden_warmwasser'];
 
 $tag = lies_tag(); //cld0002
+$zeitraum = lies_zeitraum($tag); //cld0003
 
 // Rueckgabe: Liste der Zeilen mit Unterschied zur vorigen Zeile
 function lese_monat($monat)
@@ -89,6 +91,46 @@ function bilde_summe($zeilen)
 }
 
 $monat = lese_monat(substr($tag, 0, 7));
+// START Woche und Monat: ein Punkt je Tag //cld0003
+if($zeitraum['art'] !== 'tag')
+{
+    $zeilen = [];
+    foreach(monate_von_bis($zeitraum['von'], $zeitraum['bis']) as $name)
+    {
+        $zeilen = array_merge($zeilen, lese_monat($name));
+    }
+
+    $alle = [];
+    $tage = [];
+    foreach($zeilen as $zeile)
+    {
+        $zeilen_tag = substr($zeile['zeit'], 0, 10);
+        if($zeilen_tag >= $zeitraum['von'] && $zeilen_tag <= $zeitraum['bis'])
+        {
+            $alle[] = $zeile;
+            $tage[$zeilen_tag][] = $zeile;
+        }
+    }
+
+    $punkte = [];
+    foreach($tage as $name => $zeilen_tag)
+    {
+        $summe = bilde_summe($zeilen_tag);
+        $punkte[] =
+        [
+            'zeit' => $name . " 12:00",
+            'cop' => $summe['cop'],
+            'heizung' => $summe['sekunden_heizung'] > 0,
+            'warmwasser' => $summe['sekunden_warmwasser'] > 0,
+            'aussen' => round(array_sum(array_column($zeilen_tag, 'aussen')) / count($zeilen_tag), 1),
+            'waerme' => $summe['waerme'],
+            'strom_heizung' => $summe['strom_heizung']
+        ];
+    }
+    antworte(200, ['tag' => $tag, 'heute' => date('Y-m-d'), 'erster_tag' => erster_tag($ordner), 'zeitraum' => $zeitraum, 'punkte' => $punkte, 'summe' => bilde_summe($alle), 'monat' => bilde_summe($monat)]);
+}
+// ENDE Woche und Monat //cld0003
+
 $zeilen_tag = [];
 $punkte = [];
 foreach($monat as $nummer => $zeile)
@@ -130,16 +172,5 @@ foreach($monat as $nummer => $zeile)
     ];
 }
 
-$dateien = glob($ordner . "/????-??.csv");
-$erster_tag = null;
-if($dateien)
-{
-    $erste_zeilen = lese_monat(basename($dateien[0], ".csv"));
-    if($erste_zeilen)
-    {
-        $erster_tag = substr($erste_zeilen[0]['zeit'], 0, 10);
-    }
-}
-
-antworte(200, ['tag' => $tag, 'heute' => date('Y-m-d'), 'erster_tag' => $erster_tag, 'punkte' => $punkte, 'summe' => bilde_summe($zeilen_tag), 'monat' => bilde_summe($monat)]);
+antworte(200, ['tag' => $tag, 'heute' => date('Y-m-d'), 'erster_tag' => erster_tag($ordner), 'zeitraum' => $zeitraum, 'punkte' => $punkte, 'summe' => bilde_summe($zeilen_tag), 'monat' => bilde_summe($monat)]); //cld0003
 // ENDE COP auswerten //cld0001

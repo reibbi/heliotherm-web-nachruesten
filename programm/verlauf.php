@@ -1,9 +1,10 @@
 <?php
 /*
     History:
+    01012027    claude: Auch Woche mit Mittelwert je Stunde und Monat mit Mittelwert je Tag (cld0002)
     31122026    claude: Neu, liefert den Verlauf eines Tages fuer die Graphen und die aktuelle Leistung (cld0001)
 
-    GET wert=aussen|warmwasser|leistung und tag=JJJJ-MM-TT, ohne Tag heute. Ohne wert nur die aktuelle Leistung.
+    GET wert=aussen|warmwasser|leistung und tag=JJJJ-MM-TT, ohne Tag heute. zeitraum=tag|woche|monat. Ohne wert nur die aktuelle Leistung.
     Liest nur die Dateien aus schreibe_verlauf in cop_messen.php.
 */
 
@@ -37,32 +38,44 @@ if(!is_string($_GET['wert']) || !isset($spalten[$_GET['wert']]))
 }
 $spalte = $spalten[$_GET['wert']];
 $tag = lies_tag();
+$zeitraum = lies_zeitraum($tag); //cld0002
 
-$punkte = [];
-$datei = $ordner . "/" . substr($tag, 0, 7) . ".csv";
-if(file_exists($datei))
+// Woche je Stunde, Monat je Tag: 'zeit' liegt in der Mitte, damit der Punkt im Graph richtig steht //cld0002
+$laenge = ['tag' => 16, 'woche' => 13, 'monat' => 10][$zeitraum['art']]; // so viele Zeichen von JJJJ-MM-TT hh:mm
+$mitte  = ['tag' => '', 'woche' => ':30', 'monat' => ' 12:00'][$zeitraum['art']];
+
+$gruppen = [];
+foreach(monate_von_bis($zeitraum['von'], $zeitraum['bis']) as $monat) //cld0002
 {
+    $datei = $ordner . "/" . $monat . ".csv"; //cld0002
+    if(!file_exists($datei)) //cld0002
+    {
+        continue;
+    }
     foreach(file($datei, FILE_IGNORE_NEW_LINES) as $text)
     {
         $felder = explode(";", $text);
+        $zeilen_tag = substr($text, 0, 10); //cld0002
         // Nach einem Stromausfall abgeschnittene Zeilen und fehlende Werte auslassen
-        if(strpos($text, $tag) === 0 && count($felder) === 4 && is_numeric($felder[$spalte]))
+        if($zeilen_tag >= $zeitraum['von'] && $zeilen_tag <= $zeitraum['bis'] && count($felder) === 4 && is_numeric($felder[$spalte])) //cld0002
         {
-            $punkte[] = ['zeit' => substr($felder[0], 11), 'wert' => (float)$felder[$spalte]];
+            $gruppen[substr($felder[0], 0, $laenge)][] = (float)$felder[$spalte]; //cld0002
         }
     }
 }
 
-$erster_tag = null;
-$dateien = glob($ordner . "/????-??.csv");
-if($dateien)
+// START Mittelwert, tiefster und hoechster Wert je Gruppe //cld0002
+$punkte = [];
+foreach($gruppen as $name => $werte)
 {
-    $zeilen = file($dateien[0]);
-    if(isset($zeilen[1]))
+    $zeit = $name . $mitte;
+    if($zeitraum['art'] === 'tag')
     {
-        $erster_tag = substr($zeilen[1], 0, 10);
+        $zeit = substr($name, 11);
     }
+    $punkte[] = ['zeit' => $zeit, 'wert' => round(array_sum($werte) / count($werte), 1), 'min' => min($werte), 'max' => max($werte)];
 }
+// ENDE Mittelwert, tiefster und hoechster Wert je Gruppe //cld0002
 
-antworte(200, ['tag' => $tag, 'heute' => date('Y-m-d'), 'erster_tag' => $erster_tag, 'punkte' => $punkte]);
+antworte(200, ['tag' => $tag, 'heute' => date('Y-m-d'), 'erster_tag' => erster_tag($ordner), 'zeitraum' => $zeitraum, 'punkte' => $punkte]); //cld0002
 // ENDE Verlauf //cld0001

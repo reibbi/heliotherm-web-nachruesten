@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: lies_zeitraum fuer Tag, Woche und Monat, dazu monate_von_bis und erster_tag (cld0003)
     31122026    claude: lies_tag aus cop.php hierher geholt, auch fuer verlauf.php (cld0002)
     31122026    claude: Neu, gemeinsame Funktionen fuer heizkurve.php und zeiten.php (cld0001)
 */
@@ -60,4 +61,56 @@ function lies_tag()
     }
     return $tag;
 }
+
+// START Zeitraum //cld0003
+// GET zeitraum=tag|woche|monat, ohne Angabe tag. Rueckgabe: art, erster und letzter Tag der Woche oder des Monats um $tag
+function lies_zeitraum($tag)
+{
+    $art = 'tag';
+    if(isset($_GET['zeitraum']))
+    {
+        $art = $_GET['zeitraum'];
+    }
+
+    if($art === 'tag')
+    {
+        return ['art' => $art, 'von' => $tag, 'bis' => $tag];
+    }
+    if($art === 'woche')
+    {
+        $montag = date('Y-m-d', strtotime($tag . " 12:00 -" . (date('N', strtotime($tag)) - 1) . " days"));
+        return ['art' => $art, 'von' => $montag, 'bis' => date('Y-m-d', strtotime($montag . " 12:00 +6 days"))];
+    }
+    if($art === 'monat')
+    {
+        return ['art' => $art, 'von' => date('Y-m-01', strtotime($tag)), 'bis' => date('Y-m-t', strtotime($tag))];
+    }
+    antworte(400, ['fehler' => 'Unbekannter Zeitraum']);
+}
+
+// Eine Woche kann in zwei Monaten liegen, also in zwei Dateien
+function monate_von_bis($von, $bis)
+{
+    return array_unique([substr($von, 0, 7), substr($bis, 0, 7)]);
+}
+
+// Erster Tag mit Messwerten, null wenn es noch keine gibt
+function erster_tag($ordner)
+{
+    $dateien = glob($ordner . "/????-??.csv");
+    if(!$dateien)
+    {
+        return null;
+    }
+    foreach(file($dateien[0]) as $zeile)
+    {
+        // Kopfzeile auslassen
+        if(preg_match('/^\d{4}-\d\d-\d\d/', $zeile, $treffer))
+        {
+            return $treffer[0];
+        }
+    }
+    return null;
+}
+// ENDE Zeitraum //cld0003
 // ENDE Gemeinsame Funktionen //cld0001

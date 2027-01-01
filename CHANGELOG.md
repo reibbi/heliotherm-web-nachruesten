@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.5 – 2027-01-01
+
+### Neu
+- Diagramme für Woche und Monat
+
 ## 0.4 – 2026-12-31
 
 ### Neu
