@@ -1,6 +1,9 @@
 <?php
 /*
     History:
+    01012027    claude: Exportieren und Importieren in einem eigenen Fenster, der Knopf dazu steht oben in den Einstellungen (cld0058)
+    01012027    claude: Importieren: ein eigenes Fenster fragt, was uebernommen werden soll (cld0057)
+    01012027    claude: Version in der Fusszeile (cld0056)
     01012027    claude: Anleitung: Schutz vor dem Einbrennen auf einem Dauerdisplay erklaert (cld0055)
     01012027    claude: Startseite: Tippen auf den Betriebsmodus oeffnet ein Fenster zum Auswaehlen (cld0054)
     01012027    claude: Einstellungen exportieren und importieren, mit COP- und Verlaufswerten. Ist die Abfrage nach dem Speichern
@@ -1340,24 +1343,42 @@ if($verbindung['durchfluss'] === "0") //cld0040
             margin: 0; 
         }
         /* START Exportieren und importieren */ /* cld0053 */
-        .sicherung 
+        .sicherung .info-tasten 
         { 
-            margin-top: 14px;
-            padding-top: 12px;
-            border-top: 1px solid var(--linie); 
-        }
-        .sicherung .detail-info 
-        { 
-            margin: 4px 0 10px 0; 
-        }
-        #sicherung-frage 
-        { 
-            margin-top: 12px; 
-        }
-        #sicherung-frage .info-tasten 
-        { 
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
             margin-top: 10px; 
+        }
+        #sicherung-weiter 
+        { 
+            width: 100%;
+            margin: 12px 0 0 0; 
+        }
+        .kopf-tasten /* cld0058 */
+        { 
+            display: flex;
+            gap: 8px; 
+        }
+        .kopf-tasten button /* cld0058 */
+        { 
+            flex: 1;
+            padding: 0 12px;
+            white-space: nowrap; 
+        }
+        .kopf-umbruch /* hochkant haben Titel und zwei Tasten nicht nebeneinander Platz */ /* cld0058 */
+        { 
+            flex-wrap: wrap;
+            gap: 8px; 
+        }
+        .import-tasten /* cld0057 */
+        { 
+            display: grid;
+            gap: 10px; 
+        }
+        .import-tasten button /* cld0057 */
+        { 
+            width: 100%;
+            min-height: 48px;
+            margin: 0;
+            font-size: 1em; 
         }
         #sicherung-meldung 
         { 
@@ -1654,6 +1675,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
             font-size: 1.1em; 
             opacity: 0.6; 
             margin: 0; 
+            white-space: nowrap; /* cld0056 */
         }
         .footer 
         { 
@@ -1784,6 +1806,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
             .befehl-zeile { flex: 1; } 
             #absenk-kasten .befehl-zeile { max-height: none; } 
             .befehl-zeile .stepper { width: 158px; } 
+
+            .import-tasten { grid-template-columns: repeat(3, 1fr); } /* cld0058 */
 
             /* Diagramme fuellen Breite und Hoehe, das Script passt die Zeichnung daran an */
             .diagramm-spalte > h2 { display: none; } 
@@ -2030,9 +2054,9 @@ if($verbindung['durchfluss'] === "0") //cld0040
             <h3 id="info-umzug">9. Umzug auf ein anderes Gerät</h3> <!-- cld0053 -->
             <p>Auf beiden Geräten muss die gleiche Version laufen.</p>
             <ol>
-                <li><b>Altes Gerät:</b> in den Einstellungen die Abfrage auf „Aus“ stellen, dann „Exportieren“</li>
-                <li><b>Neues Gerät:</b> in den Einstellungen „Importieren“ und die Datei wählen. Die Abfrage ist danach aus</li>
-                <li>„Kommunikation testen“, dann die Abfrage einschalten</li>
+                <li><b>Altes Gerät:</b> in den Einstellungen die Abfrage auf „Aus“ stellen. Dann oben auf „Export / Import“ tippen und „Exportieren“</li> <!-- cld0058 -->
+                <li><b>Neues Gerät:</b> in den Einstellungen „Export / Import“, „Importieren“, die Datei wählen und im Fenster auf „Ja, alles importieren“ tippen. Die Abfrage ist danach aus</li> <!-- cld0057 -->
+                <li>In den Einstellungen „Kommunikation testen“, dann die Abfrage einschalten</li> <!-- cld0058 -->
                 <li>In Loxone und anderen Systemen die neue Adresse eintragen: für die Befehle und beim UDP-Empfang</li>
             </ol>
             <p>Der bisherige Stand liegt nach jedem Import im Ordner „sicherungen“ und lässt sich genauso wieder importieren. Die Abfrage darf nie auf zwei Geräten gleichzeitig laufen.</p>
@@ -2042,9 +2066,12 @@ if($verbindung['durchfluss'] === "0") //cld0040
     <!-- ENDE Anleitung --> <!-- cld0036 -->
     <!-- START Adressen und Ports --> <!-- cld0036 -->
     <dialog id="verbindung-fenster" class="verlauf-fenster" aria-labelledby="verbindung-titel">
-        <div class="verlauf-kopf">
+        <div class="verlauf-kopf kopf-umbruch"> <!-- cld0058 -->
             <h2 id="verbindung-titel">Einstellungen</h2>
-            <button type="button" onclick="schliesse_fenster('verbindung-fenster')">Schließen</button>
+            <div class="kopf-tasten"> <!-- cld0058 -->
+                <button type="button" onclick="oeffne_sicherung()">Export / Import</button>
+                <button type="button" onclick="schliesse_fenster('verbindung-fenster')">Schließen</button>
+            </div>
         </div>
         <div class="fenster-inhalt">
             <p class="anleitung-verweis">Wie alles angeschlossen und eingestellt wird, steht in der <button type="button" class="text-knopf" onclick="zeige_anleitung('info-anschliessen')">Anleitung</button>.</p> <!-- cld0043 -->
@@ -2134,29 +2161,40 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 <button type="button" id="verbindung-senden" class="btn-senden" onclick="speichere_verbindung()" disabled>Speichern</button>
             </div>
             <div id="verbindung-meldung" class="detail-info" role="status"></div>
-            <!-- START Exportieren und importieren --> <!-- cld0053 -->
-            <div class="sicherung">
-                <b>Umzug und Sicherung</b>
-                <div class="detail-info">Einstellungen, gespeicherte Heizkurven, COP- und Verlaufswerte in einer Datei. Auf einem anderen Gerät importieren, dann geht es dort weiter. <button type="button" class="text-knopf" onclick="zeige_anleitung('info-umzug')">So geht der Umzug</button></div>
-                <div class="info-tasten">
-                    <button type="button" id="sicherung-export" onclick="exportiere_sicherung()">Exportieren</button>
-                    <button type="button" id="sicherung-import" onclick="document.getElementById('sicherung-datei').click()">Importieren</button>
-                </div>
-                <input type="file" id="sicherung-datei" accept=".json,application/json" onchange="lies_sicherung()" aria-label="Datei zum Importieren" hidden>
-                <div id="sicherung-frage" hidden>
-                    <p id="sicherung-inhalt"></p>
-                    <div class="info-tasten">
-                        <button type="button" id="sicherung-alles" class="btn-senden" onclick="importiere_sicherung('alles')">Alles ersetzen</button>
-                        <button type="button" onclick="importiere_sicherung('einstellungen')">Nur Einstellungen</button>
-                        <button type="button" onclick="verwerfe_sicherung('')">Abbrechen</button>
-                    </div>
-                </div>
-                <div id="sicherung-meldung" class="detail-info" role="status"></div>
-            </div>
-            <!-- ENDE Exportieren und importieren --> <!-- cld0053 -->
         </div>
     </dialog>
     <!-- ENDE Adressen und Ports --> <!-- cld0036 -->
+    <!-- START Exportieren und importieren --> <!-- cld0053 cld0058 -->
+    <dialog id="sicherung-fenster" class="verlauf-fenster" aria-labelledby="sicherung-titel">
+        <div class="verlauf-kopf">
+            <h2 id="sicherung-titel">Export / Import</h2>
+            <button type="button" onclick="schliesse_fenster('sicherung-fenster')">Schließen</button>
+        </div>
+        <div class="fenster-inhalt sicherung">
+            <p>Einstellungen, gespeicherte Heizkurven, COP- und Verlaufswerte in einer Datei. Auf einem anderen Gerät importieren, dann geht es dort weiter.</p>
+            <button type="button" class="text-knopf" onclick="zeige_anleitung('info-umzug')">So geht der Umzug</button>
+            <div class="info-tasten">
+                <button type="button" id="sicherung-export" onclick="exportiere_sicherung()">Exportieren</button>
+                <button type="button" id="sicherung-import" onclick="document.getElementById('sicherung-datei').click()">Importieren</button>
+            </div>
+            <input type="file" id="sicherung-datei" accept=".json,application/json" onchange="lies_sicherung()" aria-label="Datei zum Importieren" hidden>
+            <div id="sicherung-meldung" class="detail-info" role="status"></div>
+            <button type="button" id="sicherung-weiter" class="btn-senden" onclick="schliesse_fenster('sicherung-fenster')" hidden>Zurück zu den Einstellungen</button>
+        </div>
+    </dialog>
+    <!-- ENDE Exportieren und importieren --> <!-- cld0053 cld0058 -->
+    <!-- START Vor dem Importieren fragen --> <!-- cld0057 -->
+    <dialog id="sicherung-frage" class="verlauf-fenster messung-frage" aria-labelledby="sicherung-frage-titel" oncancel="brich_import_ab()">
+        <h2 id="sicherung-frage-titel">Diese Datei importieren?</h2>
+        <p id="sicherung-inhalt"></p>
+        <p>Was hier gespeichert ist, wird ersetzt und vorher gesichert. Danach ist die Abfrage aus.</p>
+        <div class="import-tasten">
+            <button type="button" id="sicherung-alles" class="btn-senden" onclick="importiere_sicherung('alles')">Ja, alles importieren</button>
+            <button type="button" id="sicherung-nur" onclick="importiere_sicherung('einstellungen')">Nur die Einstellungen</button>
+            <button type="button" onclick="brich_import_ab()">Abbrechen</button>
+        </div>
+    </dialog>
+    <!-- ENDE Vor dem Importieren fragen --> <!-- cld0057 -->
     <!-- START Durchfluss messen --> <!-- cld0039 -->
     <dialog id="messen-fenster" class="verlauf-fenster" aria-labelledby="messen-titel">
         <div class="verlauf-kopf">
@@ -2324,7 +2362,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
                     </div>
                     <div id="last-update-time">Lade...</div>
                 </div>
-                <div class="copyright">&copy; reibbi</div> <!-- cld0049 -->
+                <div class="copyright">Version <?php echo htmlspecialchars(PROGRAMM_VERSION, ENT_QUOTES, 'UTF-8'); ?> &middot; &copy; reibbi</div> <!-- cld0049 cld0056 -->
             </div>
         </div>
     </div>
@@ -3156,11 +3194,23 @@ if($verbindung['durchfluss'] === "0") //cld0040
             document.getElementById('sicherung-meldung').innerText = text;
         }
 
+        function oeffne_sicherung() //cld0058
+        {
+            verwerfe_sicherung("");
+            document.getElementById('sicherung-fenster').showModal();
+        }
+
         function verwerfe_sicherung(text)
         {
+            document.getElementById('sicherung-weiter').hidden = true; //cld0058
             sicherung = null;
-            document.getElementById('sicherung-frage').hidden = true;
+            schliesse_fenster('sicherung-frage'); //cld0057
             sicherung_meldung(text);
+        }
+
+        function brich_import_ab() //cld0057
+        {
+            verwerfe_sicherung("Abgebrochen, es wurde nichts übernommen.");
         }
 
         // Ueber fetch statt einem einfachen Link, sonst stuende eine Fehlermeldung als leere Seite da
@@ -3214,10 +3264,8 @@ if($verbindung['durchfluss'] === "0") //cld0040
                 }
                 text += ".";
             }
-            text += " Was hier gespeichert ist, wird ersetzt und vorher gesichert. Danach ist die Abfrage aus.";
             document.getElementById('sicherung-inhalt').innerText = text;
-            document.getElementById('sicherung-frage').hidden = false;
-            document.getElementById('sicherung-frage').scrollIntoView({ block: 'nearest' });
+            document.getElementById('sicherung-frage').showModal(); //cld0057
         }
 
         function lies_sicherung()
@@ -3251,6 +3299,7 @@ if($verbindung['durchfluss'] === "0") //cld0040
         function uebernehme_sicherung(antwort)
         {
             verwerfe_sicherung("");
+            document.getElementById('sicherung-weiter').hidden = false; //cld0058
             uebernehme_verbindung(antwort);
             lade_standard();
             lade_zeiten();
@@ -3264,9 +3313,10 @@ if($verbindung['durchfluss'] === "0") //cld0040
             {
                 return;
             }
+            schliesse_fenster('sicherung-frage'); //cld0057
             sicherung_meldung("Wird importiert...");
             sende_an_speicher('sicherung.php', { sicherung: sicherung, umfang: umfang },
-                "✅ Importiert. Jetzt „Kommunikation testen“ und danach oben die Abfrage einschalten.", sicherung_meldung, uebernehme_sicherung);
+                "✅ Importiert. Jetzt in den Einstellungen „Kommunikation testen“ und die Abfrage einschalten.", sicherung_meldung, uebernehme_sicherung);
         }
         // ENDE Exportieren und importieren //cld0053
         // ENDE Anleitung, Adressen und Ports //cld0036

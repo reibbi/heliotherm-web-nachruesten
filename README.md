@@ -81,7 +81,7 @@ Im Browser `http://<IP des Rechners>:8380` öffnen:
 
 ## Umzug und Sicherung
 
-In den Einstellungen gibt es „Exportieren“ und „Importieren“ für Einstellungen, gespeicherte Heizkurven, COP- und
+In den Einstellungen steht oben der Knopf „Export / Import“ für Einstellungen, gespeicherte Heizkurven, COP- und
 Verlaufswerte. Für einen Umzug: am alten Gerät die Abfrage ausschalten und exportieren, am neuen importieren, testen und
 einschalten. Auf beiden muss die gleiche Version laufen.
 

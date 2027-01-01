@@ -2,6 +2,15 @@
 
 Die Versionen vor 1.0 gab es nur intern. Sie liegen hier zum Nachlesen, zum Verwenden bitte immer die neueste nehmen.
 
+## 1.3.1 – 2027-01-01
+
+### Neu
+- Startseite: Unten rechts steht die Version.
+
+### Geändert
+- Exportieren und Importieren haben ein eigenes Fenster, der Knopf „Export / Import“ steht oben in den Einstellungen.
+- Importieren: Nach der Auswahl der Datei fragt ein eigenes Fenster, was übernommen werden soll.
+
 ## 1.3 – 2027-01-01
 
 ### Neu

@@ -1,6 +1,7 @@
 <?php
 /*
     History:
+    01012027    claude: Version vom Programm, wird in der Fusszeile angezeigt (cld0012)
     01012027    claude: UDP Datenversand darf leer sein, dann wird nichts versendet (cld0011)
     01012027    claude: Einstellung, ob der Strom von der Waermepumpe oder vom Shelly kommt (cld0010)
     01012027    claude: Bezeichnung UDP Datenversand statt Loxone, es kann auch ein anderes System empfangen (cld0009)
@@ -13,6 +14,9 @@
     31122026    claude: lies_tag aus cop.php hierher geholt, auch fuer verlauf.php (cld0002)
     31122026    claude: Neu, gemeinsame Funktionen fuer heizkurve.php und zeiten.php (cld0001)
 */
+
+// Muss zur obersten Version in oeffentlich/CHANGELOG.md passen, oeffentlich.php prueft das //cld0012
+const PROGRAMM_VERSION = "1.3.1"; //cld0012
 
 // START Gemeinsame Funktionen //cld0001
 function antworte($status, $daten)
